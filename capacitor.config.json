@@ -1,0 +1,9 @@
+{
+  "appId": "vn.hyute.mechdriveready",
+  "appName": "MechDrive Ready",
+  "webDir": ".",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}

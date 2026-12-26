@@ -17,6 +17,7 @@
 
 * {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html,
@@ -27,6 +28,8 @@ body {
   background: var(--bg);
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: contain;
+  touch-action: manipulation;
 }
 
 button,
@@ -156,6 +159,7 @@ select {
   z-index: 30;
   background: #ffffff;
   border-bottom: 1px solid var(--border);
+  padding-top: env(safe-area-inset-top, 0px);
 }
 
 .top-bar-inner {
@@ -1204,8 +1208,8 @@ select {
   z-index: 40;
   background: #ffffff;
   border-top: 1px solid var(--border);
-  height: 58px;
-  padding: 0 6px;
+  min-height: 58px;
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
 }
 
 .bottom-tab {
