@@ -1667,8 +1667,9 @@ function renderHexagonRadarSvg(targets, currents) {
   `;
 }
 
-// Trang Đánh giá năng lực nghề nghiệp & Khoảng cách kỹ năng (Normal Page)
-function openCompetencyPage(courseId = 1, step = 1, selectedJdIds = null, resultData = null) {
+// Module Đánh giá năng lực nghề nghiệp & Khoảng cách kỹ năng (Hiển thị trực tiếp trên Trang chủ)
+function renderCompetencyModule(containerEl, courseId = 1, step = 1, selectedJdIds = null, resultData = null) {
+  if (!containerEl) return;
   const course = state.courses.find((c) => c.id === courseId) || state.courses[0];
   const jds = getJobPostingsForMajor(course);
   const chosenIds = Array.isArray(selectedJdIds) ? selectedJdIds : jds.slice(0, 3).map((j) => j.id);
@@ -1690,25 +1691,21 @@ function openCompetencyPage(courseId = 1, step = 1, selectedJdIds = null, result
     attitude: 82
   };
 
-  showSubPage(`
-    <div class="subpage-topbar">
-      <button id="backHomeCompBtn" class="back-btn" type="button">← Quay lại trang chủ</button>
-      <span class="badge-pill">Bước ${step} / 3 · Đánh giá năng lực</span>
-    </div>
-
-    <div class="page-header-box">
+  containerEl.innerHTML = `
+    <div class="section-header" style="margin-bottom:14px;">
       <div>
-        <h1>Đánh giá năng lực &amp; Khoảng cách kỹ năng (Skill Gap)</h1>
-        <p>Chọn ngành, đối chiếu 3–5 tin tuyển dụng (JD) thực tế và nhận lộ trình học tập với sơ đồ lục giác 6 trục.</p>
+        <h2 class="section-title">Đánh giá năng lực &amp; Kế hoạch nghề nghiệp</h2>
+        <p class="section-subtitle">Chọn ngành, đối chiếu 3–5 tin tuyển dụng (JD) thực tế và xem sơ đồ lục giác 6 trục.</p>
       </div>
+      <span class="badge-pill">Bước ${step} / 3</span>
     </div>
 
     ${
       step === 1
         ? `
-      <div class="panel-card">
-        <h2>Bước 1: Chọn ngành &amp; 3–5 Tin tuyển dụng (JD) mục tiêu</h2>
-        <div class="form-group" style="max-width:420px; margin-top:12px;">
+      <div>
+        <h3 style="margin:0 0 10px;">Bước 1: Chọn ngành &amp; 3–5 Tin tuyển dụng (JD) mục tiêu</h3>
+        <div class="form-group" style="max-width:420px;">
           <label for="compMajorSelect">Ngành học của bạn</label>
           <select id="compMajorSelect" class="form-input">
             ${state.courses.map((c) => `<option value="${escapeHtml(c.id)}" ${c.id === course.id ? 'selected' : ''}>${escapeHtml(c.title)} (${escapeHtml(c.category)})</option>`).join('')}
@@ -1741,8 +1738,8 @@ function openCompetencyPage(courseId = 1, step = 1, selectedJdIds = null, result
     ${
       step === 2
         ? `
-      <div class="panel-card">
-        <h2>Bước 2: Phân tích chuẩn JD &amp; Tự đánh giá 6 tiêu chí</h2>
+      <div>
+        <h3 style="margin:0 0 8px;">Bước 2: Phân tích chuẩn JD &amp; Tự đánh giá 6 tiêu chí</h3>
         <p style="font-size:0.86rem; color:var(--muted); margin:0 0 14px;">Đã chọn <strong>${selectedJds.length} JD</strong> thuộc ngành <strong>${escapeHtml(course.title)}</strong>. Kéo thanh trượt để đánh giá mức năng lực hiện tại (0–100):</p>
         <form id="compAssessForm">
           ${COMPETENCY_DIMENSIONS.map(
@@ -1777,12 +1774,12 @@ function openCompetencyPage(courseId = 1, step = 1, selectedJdIds = null, result
         ? `
       <div class="two-col-layout">
         <div class="panel-card radar-wrap">
-          <h2 style="align-self:flex-start;">Sơ đồ lục giác năng lực (6 trục)</h2>
+          <h3 style="align-self:flex-start;">Sơ đồ lục giác năng lực (6 trục)</h3>
           ${renderHexagonRadarSvg(resultData.targets, resultData.currents)}
         </div>
 
         <div class="panel-card">
-          <h2>Khoảng cách năng lực (Skill Gap)</h2>
+          <h3>Khoảng cách năng lực (Skill Gap)</h3>
           <table class="gap-table">
             <thead>
               <tr>
@@ -1811,8 +1808,8 @@ function openCompetencyPage(courseId = 1, step = 1, selectedJdIds = null, result
         </div>
       </div>
 
-      <div class="panel-card" style="margin-top:18px;">
-        <h2>Đề xuất kế hoạch học tập cho sinh viên</h2>
+      <div class="panel-card" style="margin-top:16px;">
+        <h3>Đề xuất kế hoạch học tập cho sinh viên</h3>
         <p style="font-size:0.88rem; color:var(--muted); margin:0 0 12px;">Ghi chú kế hoạch của bạn: <em>${escapeHtml(resultData.planText)}</em></p>
         <ul style="margin:0 0 16px 18px; padding:0; line-height:1.75; font-size:0.9rem;">
           ${resultData.recommendations.map((rec) => `<li>${escapeHtml(rec)}</li>`).join('')}
@@ -1826,42 +1823,40 @@ function openCompetencyPage(courseId = 1, step = 1, selectedJdIds = null, result
     `
         : ''
     }
-  `);
-
-  document.getElementById('backHomeCompBtn').addEventListener('click', showHome);
+  `;
 
   if (step === 1) {
-    document.getElementById('compMajorSelect').addEventListener('change', (e) => {
-      openCompetencyPage(Number(e.target.value), 1);
+    containerEl.querySelector('#compMajorSelect').addEventListener('change', (e) => {
+      renderCompetencyModule(containerEl, Number(e.target.value), 1);
     });
-    subPageView.querySelectorAll('.jd-checkbox').forEach((chk) => {
+    containerEl.querySelectorAll('.jd-checkbox').forEach((chk) => {
       chk.addEventListener('change', () => {
         chk.closest('.jd-card').classList.toggle('selected', chk.checked);
       });
     });
-    document.getElementById('goCompStep2Btn').addEventListener('click', () => {
-      const checkedIds = Array.from(subPageView.querySelectorAll('.jd-checkbox:checked')).map((el) => el.value);
+    containerEl.querySelector('#goCompStep2Btn').addEventListener('click', () => {
+      const checkedIds = Array.from(containerEl.querySelectorAll('.jd-checkbox:checked')).map((el) => el.value);
       if (checkedIds.length < 3 || checkedIds.length > 5) {
         showToast('Vui lòng chọn từ 3 đến 5 tin tuyển dụng (JD) mục tiêu.');
         return;
       }
-      openCompetencyPage(course.id, 2, checkedIds);
+      renderCompetencyModule(containerEl, course.id, 2, checkedIds);
     });
   }
 
   if (step === 2) {
-    subPageView.querySelectorAll('.comp-range').forEach((rng) => {
+    containerEl.querySelectorAll('.comp-range').forEach((rng) => {
       rng.addEventListener('input', () => {
-        const lbl = document.getElementById(`compVal_${rng.dataset.dim}`);
+        const lbl = containerEl.querySelector(`#compVal_${rng.dataset.dim}`);
         if (lbl) lbl.textContent = rng.value;
       });
     });
-    document.getElementById('backCompStep1Btn').addEventListener('click', () => {
-      openCompetencyPage(course.id, 1, chosenIds);
+    containerEl.querySelector('#backCompStep1Btn').addEventListener('click', () => {
+      renderCompetencyModule(containerEl, course.id, 1, chosenIds);
     });
-    document.getElementById('compAssessForm').addEventListener('submit', async (e) => {
+    containerEl.querySelector('#compAssessForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const mod = moderateContent(document.getElementById('compPlanInput').value, {
+      const mod = moderateContent(containerEl.querySelector('#compPlanInput').value, {
         maxLength: CONTENT_MODERATION_RULES.maxEssayLength
       });
       if (!mod.ok) {
@@ -1869,7 +1864,7 @@ function openCompetencyPage(courseId = 1, step = 1, selectedJdIds = null, result
         return;
       }
       const currents = {};
-      subPageView.querySelectorAll('.comp-range').forEach((rng) => {
+      containerEl.querySelectorAll('.comp-range').forEach((rng) => {
         currents[rng.dataset.dim] = Number(rng.value);
       });
       const gaps = COMPETENCY_DIMENSIONS.map((dim) => ({
@@ -1915,14 +1910,23 @@ function openCompetencyPage(courseId = 1, step = 1, selectedJdIds = null, result
       if (getRole() !== 'guest' && state.isOnline) {
         await syncPending();
       }
-      openCompetencyPage(course.id, 3, chosenIds, assessment);
+      renderCompetencyModule(containerEl, course.id, 3, chosenIds, assessment);
     });
   }
 
   if (step === 3) {
-    document.getElementById('compOpenCourseBtn').addEventListener('click', () => openCoursePage(course.id));
-    document.getElementById('compOpenExamBtn').addEventListener('click', () => openExamPage(course.id, 0, false));
-    document.getElementById('compRetakeBtn').addEventListener('click', () => openCompetencyPage(course.id, 1));
+    containerEl.querySelector('#compOpenCourseBtn').addEventListener('click', () => openCoursePage(course.id));
+    containerEl.querySelector('#compOpenExamBtn').addEventListener('click', () => openExamPage(course.id, 0, false));
+    containerEl.querySelector('#compRetakeBtn').addEventListener('click', () => renderCompetencyModule(containerEl, course.id, 1));
+  }
+}
+
+function openCompetencyPage(courseId = 1, step = 1, selectedJdIds = null, resultData = null) {
+  showHome();
+  const sec = document.getElementById('homeCompetencySection');
+  if (sec) {
+    renderCompetencyModule(sec, courseId, step, selectedJdIds, resultData);
+    sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 }
 
@@ -2996,5 +3000,6 @@ function ensureOfflinePackagesSeeded() {
 
 ensureOfflinePackagesSeeded();
 renderMetrics();
+renderCompetencyModule(document.getElementById('homeCompetencySection'), 1, 1);
 renderCourses();
 runSplashChecks();
