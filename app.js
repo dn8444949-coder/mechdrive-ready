@@ -306,7 +306,7 @@ const CERTIFICATES = [
   { name: 'Chứng chỉ Thiết kế Chi tiết máy', status: 'Chưa mở khóa', date: 'Cần hoàn thành học phần 2', score: '—' }
 ];
 
-const STORAGE_KEY = 'mech_ready_state_v17';
+const STORAGE_KEY = 'mech_ready_state_v18';
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -385,6 +385,9 @@ function loadState() {
       if (!parsed.completedExercises) parsed.completedExercises = {};
       if (!parsed.careerAssessments) parsed.careerAssessments = [];
       if (!parsed.competencyExamScores) parsed.competencyExamScores = {};
+      if (parsed.user?.role === 'admin' && !parsed.user?.accessToken && !sessionStorage.getItem('mechdrive_admin_session')) {
+        parsed.user.role = 'user';
+      }
       parsed.isOnline = navigator.onLine !== false;
       return parsed;
     }
@@ -415,7 +418,6 @@ function loadState() {
 let state = loadState();
 let currentPage = 0;
 let searchQuery = '';
-let activeFilter = 'all';
 let filterCategory = 'all';
 let filterStatus = 'all';
 let filterDate = 'all';
@@ -426,6 +428,8 @@ const PAGE_SIZE = 4;
 
 function saveState() {
   try {
+    delete state.accounts;
+    delete state.lastOtp;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
     // ignore storage quota / private mode errors
@@ -507,7 +511,7 @@ function getCourseYear(course) {
 function getFilteredCourses() {
   if (uiStatus === 'empty') return [];
   let list = [...state.courses];
-  if (activeFilter === 'offline' || filterStatus === 'offline') {
+  if (filterStatus === 'offline') {
     list = list.filter((c) => c.downloaded);
   } else if (filterStatus === 'online') {
     list = list.filter((c) => !c.downloaded);
@@ -541,6 +545,12 @@ function getFilteredCourses() {
 
 function getRole() {
   if (!state.user || !state.user.loggedIn) return 'guest';
+  if (state.user.role === 'admin') {
+    if (!state.user.accessToken && !sessionStorage.getItem('mechdrive_admin_session')) {
+      return 'user';
+    }
+    return 'admin';
+  }
   return state.user.role || 'user';
 }
 
@@ -709,6 +719,8 @@ function renderCourses() {
     )
     .join('');
 
+  const bottomBar = document.querySelector('.cards-bottom-bar');
+  if (bottomBar) bottomBar.classList.toggle('hidden', showAll);
   const prevBtn = document.getElementById('prevPageBtn');
   const nextBtn = document.getElementById('nextPageBtn');
   if (prevBtn) prevBtn.disabled = showAll || currentPage <= 0;
@@ -2092,11 +2104,11 @@ function openAuthPage(mode = 'login', method = 'email') {
           <form id="loginEmailForm">
             <div class="form-group">
               <label for="loginIdentifier">Email hoặc Mã SV</label>
-              <input id="loginIdentifier" class="form-input" type="text" placeholder="Nhập email hoặc mã sinh viên" required />
+              <input id="loginIdentifier" class="form-input" type="text" autocomplete="username" placeholder="Nhập email hoặc mã sinh viên" required />
             </div>
             <div class="form-group">
               <label for="loginPassword">Mật khẩu</label>
-              <input id="loginPassword" class="form-input" type="password" placeholder="Nhập mật khẩu" required />
+              <input id="loginPassword" class="form-input" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu" required />
             </div>
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
               <button id="goForgotLink" type="button" style="border:none; background:transparent; color:var(--orange); font-weight:600; cursor:pointer; padding:0;">Quên mật khẩu?</button>
@@ -2146,11 +2158,11 @@ function openAuthPage(mode = 'login', method = 'email') {
           </div>
           <div class="form-group">
             <label for="regIdentifier">Email hoặc Số điện thoại</label>
-            <input id="regIdentifier" class="form-input" type="text" placeholder="example@hyute.edu.vn" required />
+            <input id="regIdentifier" class="form-input" type="text" autocomplete="username" placeholder="example@hyute.edu.vn" required />
           </div>
           <div class="form-group">
             <label for="regPassword">Mật khẩu</label>
-            <input id="regPassword" class="form-input" type="password" placeholder="Tối thiểu 6 ký tự" required />
+            <input id="regPassword" class="form-input" type="password" autocomplete="new-password" placeholder="Tối thiểu 6 ký tự" required />
           </div>
           <div class="form-group">
             <label for="regRole">Vai trò (RBAC)</label>
@@ -2180,17 +2192,17 @@ function openAuthPage(mode = 'login', method = 'email') {
           <div class="form-group">
             <label for="forgotTarget">Email hoặc Số điện thoại</label>
             <div style="display:flex; gap:8px;">
-              <input id="forgotTarget" class="form-input" style="flex:1;" type="text" placeholder="Nhập email hoặc số điện thoại" required />
+              <input id="forgotTarget" class="form-input" style="flex:1;" type="text" autocomplete="username" placeholder="Nhập email hoặc số điện thoại" required />
               <button id="sendResetOtpBtn" class="btn-outline-orange" type="button">Gửi mã</button>
             </div>
           </div>
           <div class="form-group">
             <label for="forgotOtp">Mã xác thực OTP</label>
-            <input id="forgotOtp" class="form-input" type="text" placeholder="Nhập mã 6 số" required />
+            <input id="forgotOtp" class="form-input" type="text" autocomplete="one-time-code" placeholder="Nhập mã 6 số" required />
           </div>
           <div class="form-group">
             <label for="forgotNewPass">Mật khẩu mới</label>
-            <input id="forgotNewPass" class="form-input" type="password" placeholder="Nhập mật khẩu mới" required />
+            <input id="forgotNewPass" class="form-input" type="password" autocomplete="new-password" placeholder="Nhập mật khẩu mới" required />
           </div>
           <button class="btn-solid-orange" type="submit" style="width:100%;">Xác nhận đặt lại mật khẩu</button>
         </form>
@@ -2232,6 +2244,11 @@ function openAuthPage(mode = 'login', method = 'email') {
           }
           const u = data.user || {};
           const role = u.app_metadata?.role === 'admin' ? 'admin' : 'user';
+          if (role === 'admin') {
+            sessionStorage.setItem('mechdrive_admin_session', '1');
+          } else {
+            sessionStorage.removeItem('mechdrive_admin_session');
+          }
           state.user = {
             loggedIn: true,
             id: u.id || '',
@@ -2432,6 +2449,7 @@ function openAdminPage() {
     showToast('Chỉ Admin / Moderator mới có quyền truy cập trang Quản trị.');
     return;
   }
+  const attemptsList = state.pendingAttempts.slice(-10).reverse();
   showSubPage(`
     <div class="subpage-topbar">
       <button id="backHomeAdminBtn" class="back-btn" type="button">← Quay lại trang chủ</button>
@@ -2441,14 +2459,15 @@ function openAdminPage() {
     <div class="page-header-box">
       <div>
         <h1>Bảng điều khiển Quản trị (RBAC)</h1>
-        <p>Quản lý học phần, tài liệu và kiểm duyệt bài nộp của học viên.</p>
+        <p>Quản lý học phần (Thêm/Sửa/Xóa), tài liệu và chấm điểm bài nộp tự luận.</p>
       </div>
     </div>
 
     <div class="two-col-layout">
       <div class="panel-card">
-        <h3>Thêm học phần / tài liệu mới</h3>
+        <h3 id="adminFormHeading">Thêm học phần / tài liệu mới</h3>
         <form id="adminAddCourseForm">
+          <input id="adminEditCourseId" type="hidden" value="" />
           <div class="form-group">
             <label for="adminCourseTitle">Tên học phần / ngành</label>
             <input id="adminCourseTitle" class="form-input" type="text" placeholder="Ví dụ: Thủy lực & Khí nén" required />
@@ -2460,31 +2479,118 @@ function openAdminPage() {
           <p style="font-size:0.8rem; color:var(--muted); margin:0 0 12px;">
             Kiểm duyệt tự động: chặn thẻ HTML/script, giới hạn ${CONTENT_MODERATION_RULES.maxTitleLength}/${CONTENT_MODERATION_RULES.maxDescLength} ký tự và lọc từ khóa vi phạm.
           </p>
-          <button class="btn-solid-orange" type="submit">Thêm vào danh sách</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="adminSubmitCourseBtn" class="btn-solid-orange" type="submit">Thêm vào danh sách</button>
+            <button id="adminCancelEditBtn" class="btn-secondary hidden" type="button">Hủy sửa</button>
+          </div>
         </form>
-      </div>
 
-      <div class="panel-card">
-        <h3>Danh sách bài nộp gần đây (${state.pendingAttempts.length})</h3>
-        <div class="doc-list">
-          ${state.pendingAttempts
-            .slice(-6)
-            .reverse()
+        <h3 style="margin-top:20px;">Danh sách học phần (${state.courses.length})</h3>
+        <div class="doc-list" style="max-height:260px; overflow-y:auto;">
+          ${state.courses
             .map(
-              (a) => `
-            <div class="doc-item">
-              <span style="font-size:0.85rem;"><strong>${escapeHtml(a.courseTitle)}</strong> · ${escapeHtml(a.type)}</span>
-              <span style="font-size:0.82rem; font-weight:700;">${escapeHtml(a.status)}</span>
+              (c) => `
+            <div class="doc-item" style="gap:8px; flex-wrap:wrap;">
+              <span style="font-size:0.84rem;"><strong>${escapeHtml(c.title)}</strong> · ${escapeHtml(c.category)}</span>
+              <div style="display:flex; gap:6px;">
+                <button class="btn-secondary admin-edit-course-btn" data-course-id="${escapeHtml(c.id)}" type="button" style="height:32px; padding:0 10px; font-size:0.78rem;">Sửa</button>
+                <button class="btn-outline-orange admin-del-course-btn" data-course-id="${escapeHtml(c.id)}" type="button" style="height:32px; padding:0 10px; font-size:0.78rem;">Xóa</button>
+              </div>
             </div>
           `
             )
             .join('')}
         </div>
       </div>
+
+      <div class="panel-card">
+        <h3>Danh sách bài nộp gần đây (${state.pendingAttempts.length})</h3>
+        ${
+          attemptsList.length === 0
+            ? `<div class="state-box" style="padding:18px;"><p style="margin:0; color:var(--muted);">Chưa có bài nộp nào của học viên.</p></div>`
+            : `<div class="doc-list">
+          ${attemptsList
+            .map(
+              (a) => `
+            <div class="doc-item" style="flex-direction:column; align-items:stretch; gap:8px;">
+              <div style="display:flex; justify-content:space-between; gap:8px;">
+                <span style="font-size:0.85rem;"><strong>${escapeHtml(a.courseTitle)}</strong> · ${escapeHtml(a.type)}</span>
+                <span style="font-size:0.82rem; font-weight:700;">${escapeHtml(a.status)}${typeof a.score === 'number' ? ` (${escapeHtml(a.score)}/10)` : ''}</span>
+              </div>
+              <div style="font-size:0.8rem; color:var(--muted);">${escapeHtml(a.note || '')}</div>
+              ${
+                a.type === 'Tự luận'
+                  ? `<div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                      <input type="number" min="0" max="10" step="0.5" class="form-input admin-essay-score-input" data-attempt-id="${escapeHtml(a.id)}" value="${typeof a.score === 'number' ? escapeHtml(a.score) : ''}" placeholder="Điểm 0-10" style="width:110px; height:34px;" />
+                      <button class="btn-solid-orange admin-grade-essay-btn" data-attempt-id="${escapeHtml(a.id)}" type="button" style="height:34px; padding:0 12px; font-size:0.8rem;">Chấm điểm</button>
+                    </div>`
+                  : ''
+              }
+            </div>
+          `
+            )
+            .join('')}
+        </div>`
+        }
+      </div>
     </div>
   `);
 
   document.getElementById('backHomeAdminBtn').addEventListener('click', showHome);
+  document.getElementById('adminCancelEditBtn').addEventListener('click', () => {
+    document.getElementById('adminEditCourseId').value = '';
+    document.getElementById('adminCourseTitle').value = '';
+    document.getElementById('adminCourseDesc').value = '';
+    document.getElementById('adminFormHeading').textContent = 'Thêm học phần / tài liệu mới';
+    document.getElementById('adminSubmitCourseBtn').textContent = 'Thêm vào danh sách';
+    document.getElementById('adminCancelEditBtn').classList.add('hidden');
+  });
+
+  subPageView.querySelectorAll('.admin-edit-course-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const c = state.courses.find((item) => item.id === Number(btn.dataset.courseId));
+      if (!c) return;
+      document.getElementById('adminEditCourseId').value = String(c.id);
+      document.getElementById('adminCourseTitle').value = c.title;
+      document.getElementById('adminCourseDesc').value = c.desc;
+      document.getElementById('adminFormHeading').textContent = `Chỉnh sửa học phần #${c.id}`;
+      document.getElementById('adminSubmitCourseBtn').textContent = 'Lưu thay đổi';
+      document.getElementById('adminCancelEditBtn').classList.remove('hidden');
+    });
+  });
+
+  subPageView.querySelectorAll('.admin-del-course-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const cid = Number(btn.dataset.courseId);
+      state.courses = state.courses.filter((c) => c.id !== cid);
+      saveState();
+      renderMetrics();
+      renderCourses();
+      showToast('Đã xóa học phần.');
+      openAdminPage();
+    });
+  });
+
+  subPageView.querySelectorAll('.admin-grade-essay-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const aid = btn.dataset.attemptId;
+      const inp = subPageView.querySelector(`.admin-essay-score-input[data-attempt-id="${CSS.escape(aid)}"]`);
+      const val = Number(inp?.value);
+      if (Number.isNaN(val) || val < 0 || val > 10) {
+        showToast('Điểm tự luận phải từ 0 đến 10.');
+        return;
+      }
+      const attempt = state.pendingAttempts.find((a) => String(a.id) === String(aid));
+      if (!attempt) return;
+      attempt.score = Math.round(val * 10) / 10;
+      attempt.status = 'graded';
+      saveState();
+      renderMetrics();
+      showToast(`Đã chấm điểm tự luận: ${attempt.score}/10.`);
+      openAdminPage();
+    });
+  });
+
   document.getElementById('adminAddCourseForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const titleMod = moderateContent(document.getElementById('adminCourseTitle').value, {
@@ -2503,6 +2609,20 @@ function openAdminPage() {
     }
     const title = titleMod.sanitized;
     const desc = descMod.sanitized;
+    const editId = Number(document.getElementById('adminEditCourseId').value);
+    if (editId) {
+      const existing = state.courses.find((c) => c.id === editId);
+      if (existing) {
+        existing.title = title;
+        existing.desc = desc;
+      }
+      saveState();
+      renderMetrics();
+      renderCourses();
+      showToast(`Đã cập nhật học phần "${title}".`);
+      openAdminPage();
+      return;
+    }
     const nextId = Math.max(0, ...state.courses.map((c) => c.id)) + 1;
     state.courses.unshift({
       id: nextId,
@@ -2529,7 +2649,7 @@ function openAdminPage() {
     renderMetrics();
     renderCourses();
     showToast(`Đã thêm học phần "${title}".`);
-    showHome();
+    openAdminPage();
   });
 }
 
@@ -2586,17 +2706,21 @@ function openProfilePage() {
 
         <div class="panel-card">
           <h3>Đổi mật khẩu</h3>
-          <form id="changePasswordForm">
+          ${
+            ['google', 'apple', 'facebook', 'otp'].includes(state.user?.provider)
+              ? `<p style="margin:0; font-size:0.88rem; color:var(--muted);">Tài khoản đăng nhập qua <strong>${escapeHtml(state.user.provider.toUpperCase())}</strong> quản lý thông tin xác thực trực tiếp tại nhà cung cấp.</p>`
+              : `<form id="changePasswordForm">
             <div class="form-group">
               <label for="oldPassInput">Mật khẩu hiện tại</label>
-              <input id="oldPassInput" class="form-input" type="password" required />
+              <input id="oldPassInput" class="form-input" type="password" autocomplete="current-password" required />
             </div>
             <div class="form-group">
               <label for="newPassInput">Mật khẩu mới</label>
-              <input id="newPassInput" class="form-input" type="password" required />
+              <input id="newPassInput" class="form-input" type="password" autocomplete="new-password" required />
             </div>
             <button class="btn-solid-orange" type="submit">Cập nhật mật khẩu</button>
-          </form>
+          </form>`
+          }
         </div>
       </div>
 
@@ -2644,6 +2768,7 @@ function openProfilePage() {
     openProfilePage();
   });
   document.getElementById('pageLogoutBtn').addEventListener('click', () => {
+    sessionStorage.removeItem('mechdrive_admin_session');
     state.user = { loggedIn: false, id: '', role: 'guest', name: 'Khách', identifier: '', studentId: '', provider: '', accessToken: '' };
     demoOtpCode = null;
     saveState();
@@ -2654,7 +2779,8 @@ function openProfilePage() {
   const adminBtn = document.getElementById('pageOpenAdminBtn');
   if (adminBtn) adminBtn.addEventListener('click', openAdminPage);
 
-  document.getElementById('changePasswordForm').addEventListener('submit', async (e) => {
+  const changePassForm = document.getElementById('changePasswordForm');
+  if (changePassForm) changePassForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const newPass = document.getElementById('newPassInput').value;
     if (newPass.length < 6) {
@@ -2809,7 +2935,8 @@ document.getElementById('profileBtn').addEventListener('click', openProfilePage)
 document.getElementById('adminTopBtn').addEventListener('click', openAdminPage);
 document.getElementById('brandHomeBtn').addEventListener('click', (e) => {
   e.preventDefault();
-  activeFilter = 'all';
+  filterStatus = 'all';
+  syncNavActive('home');
   showHome();
   renderCourses();
 });
@@ -2844,7 +2971,7 @@ document.querySelectorAll('.top-nav-link').forEach((btn) => {
       openCompetencyPage(1, 1);
       return;
     }
-    activeFilter = nav === 'offline' ? 'offline' : 'all';
+    filterStatus = nav === 'offline' ? 'offline' : 'all';
     currentPage = 0;
     showHome();
     renderCourses();
@@ -2922,12 +3049,12 @@ document.querySelectorAll('.nav-item').forEach((btn) => {
     else if (view === 'exam') openExamPage(1);
     else if (view === 'competency') openCompetencyPage(1, 1);
     else if (view === 'offline') {
-      activeFilter = 'offline';
+      filterStatus = 'offline';
       currentPage = 0;
       showHome();
       renderCourses();
     } else {
-      activeFilter = 'all';
+      filterStatus = 'all';
       currentPage = 0;
       showHome();
       renderCourses();
@@ -3009,7 +3136,6 @@ window.addEventListener('offline', () => {
 function resetFilters() {
   uiStatus = 'ready';
   searchQuery = '';
-  activeFilter = 'all';
   filterCategory = 'all';
   filterStatus = 'all';
   filterDate = 'all';
@@ -3056,7 +3182,6 @@ document.getElementById('filterCategory').addEventListener('change', (e) => {
 
 document.getElementById('filterStatus').addEventListener('change', (e) => {
   filterStatus = e.target.value;
-  activeFilter = e.target.value;
   syncNavActive(e.target.value === 'offline' ? 'offline' : 'home');
   uiStatus = 'ready';
   currentPage = 0;
@@ -3086,12 +3211,12 @@ document.querySelectorAll('.bottom-tab').forEach((tabBtn) => {
     else if (tab === 'exam') openExamPage(1);
     else if (tab === 'competency') openCompetencyExamPage(1);
     else if (tab === 'offline') {
-      activeFilter = 'offline';
+      filterStatus = 'offline';
       currentPage = 0;
       showHome();
       renderCourses();
     } else {
-      activeFilter = 'all';
+      filterStatus = 'all';
       currentPage = 0;
       showHome();
       renderCourses();
