@@ -1,11 +1,14 @@
-const CACHE_NAME = 'mechdrive-ready-shell-v2';
+const CACHE_NAME = 'mechdrive-ready-shell-v3';
 const SHELL_ASSETS = [
   './',
   './index.html',
+  './offline.html',
   './styles.css',
   './storage.js',
   './app.js',
   './logo-mdr.jpg',
+  './icon-192.png',
+  './icon-512.png',
   './manifest.webmanifest'
 ];
 
@@ -48,7 +51,15 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(event.request))
+        .catch(() =>
+          caches.match(event.request).then((cached) => {
+            if (cached) return cached;
+            if (event.request.mode === 'navigate') {
+              return caches.match('./offline.html');
+            }
+            return undefined;
+          })
+        )
     );
     return;
   }

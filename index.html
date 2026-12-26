@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#18273e" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="MechDrive Ready" />
   <title>MechDrive Ready — Nền tảng học tập &amp; luyện thi</title>
   <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="apple-touch-icon" href="logo-mdr.jpg" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="icon" href="logo-mdr.jpg" type="image/jpeg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -52,7 +52,7 @@
 
   <!-- Drawer Menu -->
   <div id="drawerOverlay" class="drawer-overlay hidden" aria-hidden="true"></div>
-  <aside id="navDrawer" class="nav-drawer" aria-label="Menu điều hướng">
+  <aside id="navDrawer" class="nav-drawer" aria-label="Menu điều hướng" aria-hidden="true" inert>
     <div class="drawer-header">
       <div class="brand-link">
         <img src="logo-mdr.jpg" alt="Logo MechDrive Ready" class="brand-logo-img" />
@@ -72,7 +72,7 @@
       <button id="drawerAdminNav" class="nav-item hidden" data-view="admin">Quản trị (Admin)</button>
       <button class="nav-item" data-view="profile">
         Hồ sơ &amp; Đồng bộ
-        <span id="pendingCountBadge" class="badge-pill warn">1</span>
+        <span id="pendingCountBadge" class="badge-pill warn">0</span>
       </button>
       <button id="drawerAuthNav" class="nav-item" data-view="auth">Đăng nhập / Đăng ký</button>
     </nav>
@@ -85,7 +85,7 @@
         </div>
         <button id="toggleNetworkBtn" class="btn-outline-sm" type="button">Giả lập mất mạng</button>
       </div>
-      <p class="quota-note">BaaS Free-tier: 18% dung lượng · Đã bật nén PDF/ảnh</p>
+      <p class="quota-note">BaaS Free-tier · Đã bật nén PDF/ảnh</p>
     </div>
   </aside>
 
@@ -257,7 +257,7 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="storage.js"></script>
-  <script src="app.js"></script>
+  <script src="storage.js" defer></script>
+  <script src="app.js" defer></script>
 </body>
 </html>

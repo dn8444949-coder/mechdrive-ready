@@ -8,15 +8,18 @@
 
 (function (global) {
   const DB_NAME = 'MechDriveLocalDB';
-  const DB_VERSION = 1;
+  const DB_VERSION = 2;
   const SYNC_COOLDOWN_MS = 8000; // Mốc 5: Giới hạn tần suất đồng bộ tối thiểu 8 giây/lần
   const SUPABASE_CFG_KEY = 'mechdrive_supabase_config_v1';
 
   let lastSyncTimestamp = 0;
+  let dbPromise = null;
 
   function openDB() {
-    return new Promise((resolve, reject) => {
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise((resolve, reject) => {
       if (!('indexedDB' in global)) {
+        dbPromise = null;
         reject(new Error('Trình duyệt không hỗ trợ IndexedDB.'));
         return;
       }
@@ -31,10 +34,24 @@
           att.createIndex('by_time', 'client_updated_at', { unique: false });
         }
         if (!db.objectStoreNames.contains('files')) db.createObjectStore('files', { keyPath: 'course_id' });
+        if (!db.objectStoreNames.contains('draft_images')) {
+          db.createObjectStore('draft_images', { keyPath: 'course_id' });
+        }
       };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
+      req.onsuccess = () => {
+        const db = req.result;
+        db.onversionchange = () => {
+          db.close();
+          dbPromise = null;
+        };
+        resolve(db);
+      };
+      req.onerror = () => {
+        dbPromise = null;
+        reject(req.error);
+      };
     });
+    return dbPromise;
   }
 
   async function idbPut(storeName, value) {
@@ -67,7 +84,37 @@
     });
   }
 
-  // Mốc 5: Nén ảnh bài tự luận trên client (resize <= 900px, JPEG 0.72) để chống vỡ hạn mức Storage
+  async function idbDelete(storeName, key) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, 'readwrite');
+      tx.objectStore(storeName).delete(key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  async function saveDraftImageBlob(courseId, blob) {
+    if (!blob) return null;
+    await idbPut('draft_images', {
+      course_id: courseId,
+      blob,
+      updated_at: new Date().toISOString()
+    });
+    return URL.createObjectURL(blob);
+  }
+
+  async function getDraftImageObjectUrl(courseId) {
+    const rec = await idbGet('draft_images', courseId);
+    if (!rec || !rec.blob) return null;
+    return URL.createObjectURL(rec.blob);
+  }
+
+  async function deleteDraftImageBlob(courseId) {
+    await idbDelete('draft_images', courseId);
+  }
+
+  // Mốc 5: Nén ảnh bài tự luận trên client (resize <= 900px, JPEG 0.72) trả về Blob để lưu IndexedDB
   function compressImageFile(file, maxWidth = 900, quality = 0.72) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -80,12 +127,22 @@
           canvas.height = Math.round(img.height * scale);
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          const dataUrl = canvas.toDataURL('image/jpeg', quality);
-          resolve({
-            dataUrl,
-            originalBytes: file.size,
-            compressedBytes: Math.round((dataUrl.length * 3) / 4)
-          });
+          canvas.toBlob(
+            (blob) => {
+              if (!blob) {
+                reject(new Error('Không thể nén ảnh sang Blob.'));
+                return;
+              }
+              resolve({
+                blob,
+                previewUrl: URL.createObjectURL(blob),
+                originalBytes: file.size,
+                compressedBytes: blob.size
+              });
+            },
+            'image/jpeg',
+            quality
+          );
         };
         img.onerror = () => reject(new Error('Không đọc được ảnh.'));
         img.src = ev.target.result;
@@ -95,14 +152,23 @@
     });
   }
 
-  // Mốc 2: Lưu gói tài liệu cục bộ kèm version & hash
+  // Mốc 2: Lưu gói tài liệu cục bộ kèm version, hash, offline_bundle & sync_mode
   async function saveMaterialPackageLocally(course) {
+    const syncMode = course.file_url ? 'cached_file' : 'offline_bundle';
     const payload = {
       course_id: course.id,
       title: course.title,
       version: course.version || 'v1.0',
       file_hash: `sha256-${course.id}-${(course.refs || []).length}`,
+      sync_mode: syncMode,
       refs: course.refs || [],
+      offline_bundle: {
+        category: course.category || '',
+        desc: course.desc || '',
+        keywords: course.keywords || [],
+        refs: course.refs || [],
+        quiz: course.quiz || []
+      },
       cached_at: new Date().toISOString()
     };
     await idbPut('files', payload);
@@ -112,6 +178,7 @@
       title: course.title,
       version: payload.version,
       file_hash: payload.file_hash,
+      sync_mode: syncMode,
       is_downloaded_local: true,
       updated_at: payload.cached_at
     });
@@ -173,10 +240,11 @@
 
     const cfg = getSupabaseConfig();
     const opts = typeof tokenOrOpts === 'string' ? { accessToken: tokenOrOpts } : (tokenOrOpts || {});
-    const bearerToken = (opts.accessToken || cfg.accessToken || cfg.anonKey || '').trim();
+    const accessToken = (opts.accessToken || cfg.accessToken || '').trim();
+    const cloudConfigured = Boolean(cfg.url && cfg.anonKey);
     let syncedCount = 0;
 
-    if (cfg.url && cfg.anonKey && !isValidSupabaseUrl(cfg.url)) {
+    if (cloudConfigured && !isValidSupabaseUrl(cfg.url)) {
       return {
         ok: false,
         reason: 'invalid_url',
@@ -185,27 +253,62 @@
       };
     }
 
+    if (cloudConfigured && (!accessToken || !opts.userId)) {
+      return {
+        ok: false,
+        reason: 'auth_required',
+        error: 'Cần đăng nhập Supabase (userId và accessToken) để đồng bộ lên Cloud.',
+        syncedCount: 0
+      };
+    }
+
+    const baseUrl = cloudConfigured ? cfg.url.trim().replace(/\/$/, '') : '';
+
     for (const item of pending) {
       await idbPut('attempts', { ...item, sync_status: 'pending' });
-      if (cfg.url && cfg.anonKey) {
+      if (cloudConfigured) {
         try {
+          const userId = item.userId || opts.userId;
+          let answerImageUrl = item.answer_image_url || null;
+
+          // Upload ảnh tự luận (Blob) từ IndexedDB lên Supabase Storage nếu có
+          const draftImgRec = item.courseId ? await idbGet('draft_images', item.courseId) : null;
+          const imageBlob = item.imageBlob || (draftImgRec && draftImgRec.blob) || null;
+          if (imageBlob) {
+            const objectPath = `${encodeURIComponent(userId)}/${encodeURIComponent(item.id)}.jpg`;
+            const upRes = await fetch(
+              `${baseUrl}/storage/v1/object/mechdrive-essay-images/${objectPath}`,
+              {
+                method: 'POST',
+                headers: {
+                  apikey: cfg.anonKey,
+                  Authorization: `Bearer ${accessToken}`,
+                  'Content-Type': imageBlob.type || 'image/jpeg',
+                  'x-upsert': 'true'
+                },
+                body: imageBlob
+              }
+            );
+            if (!upRes.ok) throw new Error(`Storage HTTP ${upRes.status}`);
+            answerImageUrl = `${userId}/${item.id}.jpg`;
+          }
+
           const payload = {
             id: item.id,
+            user_id: userId,
             course_id: item.courseId || 1,
             type: item.type === 'Tự luận' ? 'essay' : 'mcq',
             answer_text: item.note || '',
-            score: item.score ?? null,
+            answer_image_url: answerImageUrl,
             sync_status: 'synced',
             client_updated_at: new Date(item.client_updated_at || Date.now()).toISOString()
           };
-          const userId = item.userId || opts.userId;
-          if (userId) payload.user_id = userId;
 
-          const res = await fetch(`${cfg.url.trim().replace(/\/$/, '')}/rest/v1/attempts`, {
+          const res = await fetch(`${baseUrl}/rest/v1/attempts`, {
             method: 'POST',
             headers: {
               apikey: cfg.anonKey,
-              Authorization: `Bearer ${bearerToken}`,
+              Authorization: `Bearer ${accessToken}`,
               'Content-Type': 'application/json',
               Prefer: 'resolution=merge-duplicates'
             },
@@ -222,7 +325,7 @@
     }
 
     lastSyncTimestamp = Date.now();
-    return { ok: true, syncedCount, cloudMode: cfg.url && cfg.anonKey ? 'supabase' : 'local-demo' };
+    return { ok: true, syncedCount, cloudMode: cloudConfigured ? 'supabase' : 'local-demo' };
   }
 
   // Mốc 5: Kiểm tra hạn mức bộ nhớ cục bộ & cảnh báo free-tier
@@ -254,6 +357,9 @@
 
   global.MechDriveStorage = {
     compressImageFile,
+    saveDraftImageBlob,
+    getDraftImageObjectUrl,
+    deleteDraftImageBlob,
     saveMaterialPackageLocally,
     syncAttemptsOrdered,
     getUsageReport,
@@ -262,6 +368,7 @@
     isValidSupabaseUrl,
     idbPut,
     idbGet,
-    idbGetAll
+    idbGetAll,
+    idbDelete
   };
 })(window);

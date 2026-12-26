@@ -4,8 +4,9 @@
   "private": true,
   "description": "MechDrive Ready — Offline-first learning & exam app",
   "scripts": {
+    "build:www": "node -e \"const fs=require('fs'),path=require('path');fs.rmSync('www',{recursive:true,force:true});fs.mkdirSync('www',{recursive:true});for(const f of ['index.html','offline.html','styles.css','storage.js','app.js','sw.js','manifest.webmanifest','logo-mdr.jpg','icon-192.png','icon-512.png']){if(fs.existsSync(f))fs.copyFileSync(f,path.join('www',f));}\"",
     "cap:add:android": "npx cap add android",
-    "cap:sync": "npx cap sync",
+    "cap:sync": "npm run build:www && npx cap sync",
     "cap:open:android": "npx cap open android"
   }
 }

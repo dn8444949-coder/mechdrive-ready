@@ -66,12 +66,175 @@ alter table public.materials enable row level security;
 alter table public.questions enable row level security;
 alter table public.attempts enable row level security;
 
--- Chính sách cơ bản: mọi người đọc tài liệu/câu hỏi công khai; user chỉ đọc/sửa hồ sơ và attempt của mình
+-- Trigger tự động tạo hồ sơ public.users khi có tài khoản mới trong auth.users
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.users (id, email, phone, full_name, role)
+  values (
+    new.id,
+    new.email,
+    new.phone,
+    coalesce(new.raw_user_meta_data ->> 'full_name', ''),
+    'user'
+  )
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- Ngăn user tự nâng quyền role trên public.users
+create or replace function public.prevent_user_role_escalation()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  jwt_role text := coalesce(auth.jwt() ->> 'role', '');
+  app_role text := coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '');
+begin
+  if new.role is distinct from old.role
+     and jwt_role <> 'service_role'
+     and app_role <> 'admin' then
+    raise exception 'Không được phép tự thay đổi vai trò (role).';
+  end if;
+  new.updated_at := now();
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_prevent_user_role_escalation on public.users;
+create trigger trg_prevent_user_role_escalation
+  before update on public.users
+  for each row execute function public.prevent_user_role_escalation();
+
+-- Ngăn user tự sửa điểm (score) trên attempts
+create or replace function public.prevent_attempt_score_tampering()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  jwt_role text := coalesce(auth.jwt() ->> 'role', '');
+  app_role text := coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '');
+begin
+  if jwt_role <> 'service_role' and app_role <> 'admin' then
+    if tg_op = 'INSERT' then
+      new.score := null;
+    elsif tg_op = 'UPDATE' and new.score is distinct from old.score then
+      raise exception 'Không được phép tự chỉnh sửa điểm (score).';
+    end if;
+  end if;
+  new.server_updated_at := now();
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_prevent_attempt_score_tampering on public.attempts;
+create trigger trg_prevent_attempt_score_tampering
+  before insert or update on public.attempts
+  for each row execute function public.prevent_attempt_score_tampering();
+
+-- View công khai cho câu hỏi (ẩn correct_index và rubric)
+create or replace view public.questions_public
+with (security_invoker = false) as
+  select id, course_id, type, prompt, options, version, updated_at
+  from public.questions;
+
+grant select on public.questions_public to anon, authenticated;
+
+-- RPC chấm điểm trắc nghiệm phía server
+create or replace function public.grade_mcq_attempt(
+  p_question_id uuid,
+  p_selected_index int
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_correct int;
+  v_is_correct boolean;
+begin
+  if auth.uid() is null then
+    raise exception 'Yêu cầu đăng nhập để chấm bài.';
+  end if;
+
+  select correct_index into v_correct
+  from public.questions
+  where id = p_question_id and type = 'mcq';
+
+  if not found then
+    raise exception 'Không tìm thấy câu hỏi trắc nghiệm.';
+  end if;
+
+  v_is_correct := (v_correct is not null and p_selected_index = v_correct);
+  return jsonb_build_object(
+    'is_correct', v_is_correct,
+    'score', case when v_is_correct then 10 else 0 end
+  );
+end;
+$$;
+
+grant execute on function public.grade_mcq_attempt(uuid, int) to authenticated;
+
+-- Chính sách RLS
+drop policy if exists "Users select own profile" on public.users;
 create policy "Users select own profile" on public.users
   for select using (auth.uid() = id);
+
+drop policy if exists "Users insert own profile" on public.users;
+create policy "Users insert own profile" on public.users
+  for insert with check (auth.uid() = id and role = 'user');
+
+drop policy if exists "Users update own profile" on public.users;
 create policy "Users update own profile" on public.users
   for update using (auth.uid() = id) with check (auth.uid() = id);
+
+drop policy if exists "Users delete own profile" on public.users;
+create policy "Users delete own profile" on public.users
+  for delete using (auth.uid() = id);
+
+drop policy if exists "Public read materials" on public.materials;
 create policy "Public read materials" on public.materials for select using (true);
-create policy "Public read questions" on public.questions for select using (true);
-create policy "Users manage own attempts" on public.attempts
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Không mở SELECT trực tiếp trên public.questions; client đọc qua public.questions_public
+drop policy if exists "Public read questions" on public.questions;
+
+drop policy if exists "Users manage own attempts" on public.attempts;
+drop policy if exists "Users select own attempts" on public.attempts;
+create policy "Users select own attempts" on public.attempts
+  for select using (auth.uid() = user_id);
+
+drop policy if exists "Users insert own attempts" on public.attempts;
+create policy "Users insert own attempts" on public.attempts
+  for insert with check (auth.uid() = user_id and score is null);
+
+-- Storage bucket cho ảnh bài tự luận (riêng tư theo auth.uid())
+insert into storage.buckets (id, name, public)
+values ('mechdrive-essay-images', 'mechdrive-essay-images', false)
+on conflict (id) do nothing;
+
+drop policy if exists "Authenticated users manage own essay images" on storage.objects;
+create policy "Authenticated users manage own essay images"
+  on storage.objects for all to authenticated
+  using (
+    bucket_id = 'mechdrive-essay-images'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  )
+  with check (
+    bucket_id = 'mechdrive-essay-images'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );

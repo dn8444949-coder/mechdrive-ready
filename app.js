@@ -317,6 +317,13 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+function isSafeImageSrc(src) {
+  if (!src || typeof src !== 'string') return false;
+  return src.startsWith('blob:') || /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(src);
+}
+
+const draftImageUrls = {};
+let demoOtpCode = null;
 function safeUrl(url) {
   if (!url) return '';
   try {
@@ -365,7 +372,13 @@ function moderateContent(rawText, { maxLength = CONTENT_MODERATION_RULES.maxEssa
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      delete parsed.accounts;
+      delete parsed.lastOtp;
+      delete parsed.draftImages;
+      return parsed;
+    }
   } catch {
     // ignore
   }
@@ -377,14 +390,13 @@ function loadState() {
       name: '',
       identifier: '',
       studentId: '',
-      provider: ''
+      provider: '',
+      id: '',
+      accessToken: ''
     },
-    accounts: [],
-    lastOtp: null,
     pendingAttempts: [],
     courses: INITIAL_COURSES,
-    drafts: {},
-    draftImages: {}
+    drafts: {}
   };
 }
 
@@ -401,7 +413,11 @@ let showAll = false;
 const PAGE_SIZE = 4;
 
 function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // ignore storage quota / private mode errors
+  }
 }
 
 const homeView = document.getElementById('homeView');
@@ -551,7 +567,6 @@ function renderMetrics() {
     drawerNetLabel.className = 'status-offline';
     toggleNetworkBtn.textContent = 'Khôi phục mạng (Online)';
   }
-  if (typeof updateQaSummary === 'function') updateQaSummary();
 }
 
 function renderCourses() {
@@ -660,16 +675,54 @@ function renderCourses() {
   `
     )
     .join('');
+
+  const prevBtn = document.getElementById('prevPageBtn');
+  const nextBtn = document.getElementById('nextPageBtn');
+  if (prevBtn) prevBtn.disabled = showAll || currentPage <= 0;
+  if (nextBtn) nextBtn.disabled = showAll || currentPage >= totalPages - 1;
+}
+
+function handleDrawerKeydown(e) {
+  if (e.key === 'Escape') {
+    closeDrawer();
+    return;
+  }
+  if (e.key !== 'Tab') return;
+  const focusables = navDrawer.querySelectorAll(
+    'button:not([disabled]):not(.hidden), [href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+  );
+  if (focusables.length === 0) return;
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+  if (e.shiftKey && document.activeElement === first) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && document.activeElement === last) {
+    e.preventDefault();
+    first.focus();
+  }
 }
 
 function openDrawer() {
   navDrawer.classList.add('open');
+  navDrawer.removeAttribute('inert');
+  navDrawer.setAttribute('aria-hidden', 'false');
+  navDrawer.setAttribute('role', 'dialog');
+  navDrawer.setAttribute('aria-modal', 'true');
   drawerOverlay.classList.remove('hidden');
+  document.addEventListener('keydown', handleDrawerKeydown);
+  if (closeDrawerBtn) closeDrawerBtn.focus();
 }
 
 function closeDrawer() {
   navDrawer.classList.remove('open');
+  navDrawer.setAttribute('inert', '');
+  navDrawer.setAttribute('aria-hidden', 'true');
+  navDrawer.removeAttribute('role');
+  navDrawer.removeAttribute('aria-modal');
   drawerOverlay.classList.add('hidden');
+  document.removeEventListener('keydown', handleDrawerKeydown);
+  if (menuToggleBtn) menuToggleBtn.focus();
 }
 
 // Trang chi tiết ngành/học phần (Normal Page)
@@ -761,6 +814,7 @@ function openExamPage(courseId = 1) {
   const course = state.courses.find((c) => c.id === courseId) || state.courses[0];
   const savedDraft = state.drafts[course.id] || '';
   const questions = course.quiz || [];
+  const cachedImgSrc = isSafeImageSrc(draftImageUrls[course.id]) ? draftImageUrls[course.id] : '';
 
   showSubPage(`
     <div class="subpage-topbar">
@@ -768,7 +822,7 @@ function openExamPage(courseId = 1) {
       <div style="display:flex; align-items:center; gap:10px;">
         <label for="examCourseSelect" style="font-size:0.88rem; font-weight:600;">Chọn môn thi:</label>
         <select id="examCourseSelect" style="height:38px; border-radius:10px; border:1px solid var(--border); padding:0 12px;">
-          ${state.courses.map((c) => `<option value="${c.id}" ${c.id === course.id ? 'selected' : ''}>${c.title}</option>`).join('')}
+          ${state.courses.map((c) => `<option value="${escapeHtml(c.id)}" ${c.id === course.id ? 'selected' : ''}>${escapeHtml(c.title)}</option>`).join('')}
         </select>
       </div>
     </div>
@@ -790,14 +844,14 @@ function openExamPage(courseId = 1) {
           ${questions
             .map(
               (q, qIdx) => `
-            <div style="padding:14px 0; border-bottom:1px solid var(--border);">
-              <p style="margin:0 0 10px; font-weight:600;">Câu ${qIdx + 1}: ${q.question}</p>
+            <div id="examQBlock_${qIdx}" style="padding:14px 0; border-bottom:1px solid var(--border);">
+              <p style="margin:0 0 10px; font-weight:600;">Câu ${qIdx + 1}: ${escapeHtml(q.question)}</p>
               ${q.options
                 .map(
                   (opt, oIdx) => `
                 <label class="quiz-option">
                   <input type="radio" name="examQ_${qIdx}" value="${oIdx}" />
-                  <span>${opt}</span>
+                  <span>${escapeHtml(opt)}</span>
                 </label>
               `
                 )
@@ -820,8 +874,8 @@ function openExamPage(courseId = 1) {
             <input id="examEssayImgInput" type="file" accept="image/*" />
             <div id="essayImgPreviewBox" style="margin-top:10px;">
               ${
-                state.draftImages && state.draftImages[course.id]
-                  ? `<img src="${state.draftImages[course.id]}" alt="Ảnh bài làm" style="max-width:240px; border-radius:10px; border:1px solid var(--border);" />`
+                cachedImgSrc
+                  ? `<img src="${escapeHtml(cachedImgSrc)}" alt="Ảnh bài làm" style="max-width:240px; border-radius:10px; border:1px solid var(--border);" />`
                   : ''
               }
             </div>
@@ -836,19 +890,43 @@ function openExamPage(courseId = 1) {
         <h3>Phiếu trả lời</h3>
         <p style="font-size:0.85rem; color:var(--muted); margin:0;">Trạng thái đồng bộ hiện tại: <strong>${state.isOnline ? 'Online' : 'Offline'}</strong></p>
         <div class="exam-q-nav">
-          ${questions.map((_, idx) => `<button class="exam-q-chip" type="button">${idx + 1}</button>`).join('')}
+          ${questions.map((_, idx) => `<button class="exam-q-chip" data-q-idx="${idx}" type="button">${idx + 1}</button>`).join('')}
         </div>
         <button id="examSyncBtn" class="btn-secondary" type="button" style="width:100%;">Đồng bộ bài làm lên Cloud</button>
       </aside>
     </div>
   `);
 
+  if (!cachedImgSrc && window.MechDriveStorage && typeof window.MechDriveStorage.getDraftImageObjectUrl === 'function') {
+    window.MechDriveStorage.getDraftImageObjectUrl(course.id).then((objUrl) => {
+      if (!isSafeImageSrc(objUrl)) return;
+      draftImageUrls[course.id] = objUrl;
+      const box = document.getElementById('essayImgPreviewBox');
+      if (box) {
+        box.innerHTML = `<img src="${escapeHtml(objUrl)}" alt="Ảnh bài làm" style="max-width:240px; border-radius:10px; border:1px solid var(--border);" />`;
+      }
+    }).catch(() => {});
+  }
+
+  subPageView.querySelectorAll('.exam-q-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const target = document.getElementById(`examQBlock_${chip.dataset.qIdx}`);
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  });
+
   document.getElementById('backCourseBtn').addEventListener('click', showHome);
   document.getElementById('examCourseSelect').addEventListener('change', (e) => {
+    const essayEl = document.getElementById('examEssayInput');
+    if (essayEl) {
+      state.drafts[course.id] = essayEl.value.trim();
+      saveState();
+    }
     openExamPage(Number(e.target.value));
   });
 
-  document.getElementById('submitExamQuizBtn').addEventListener('click', () => {
+  document.getElementById('submitExamQuizBtn').addEventListener('click', async () => {
+    if (!requireLoggedIn('nộp bài thi')) return;
     let correct = 0;
     let answered = 0;
     questions.forEach((q, qIdx) => {
@@ -866,7 +944,10 @@ function openExamPage(courseId = 1) {
     }
     fb.textContent = `Kết quả: Đúng ${correct}/${questions.length} câu.`;
     fb.style.color = correct === questions.length ? '#15803d' : '#111827';
-    if (correct > 0) course.progress = Math.min(100, course.progress + 10);
+    if (correct > 0 && !course.quizPassed) {
+      course.progress = Math.min(100, course.progress + 10);
+      course.quizPassed = true;
+    }
 
     state.pendingAttempts.push({
       id: (crypto.randomUUID ? crypto.randomUUID() : `att-${Date.now()}`),
@@ -875,14 +956,18 @@ function openExamPage(courseId = 1) {
       type: 'Trắc nghiệm',
       note: `Đúng ${correct}/${questions.length} câu`,
       score: Math.round((correct / Math.max(1, questions.length)) * 100) / 10,
-      status: state.isOnline ? 'synced' : 'pending',
+      status: 'pending',
       client_updated_at: Date.now(),
       updatedAt: 'Vừa xong'
     });
     saveState();
     renderMetrics();
     renderCourses();
-    showToast(state.isOnline ? 'Đã chấm và đồng bộ kết quả.' : 'Đã chấm và lưu tạm (pending) vì đang Offline.');
+    if (state.isOnline) {
+      await syncPending();
+    } else {
+      showToast('Đã chấm và lưu tạm (pending) vì đang Offline.');
+    }
   });
 
   const essayImgInput = document.getElementById('examEssayImgInput');
@@ -892,11 +977,22 @@ function openExamPage(courseId = 1) {
       if (!file || !window.MechDriveStorage) return;
       try {
         const res = await window.MechDriveStorage.compressImageFile(file);
-        if (!state.draftImages) state.draftImages = {};
-        state.draftImages[course.id] = res.dataUrl;
-        saveState();
+        let imgSrc = '';
+        if (res.blob && typeof window.MechDriveStorage.saveDraftImageBlob === 'function') {
+          await window.MechDriveStorage.saveDraftImageBlob(course.id, res.blob);
+          imgSrc = URL.createObjectURL(res.blob);
+        } else if (res.previewUrl) {
+          imgSrc = res.previewUrl;
+        } else if (res.dataUrl) {
+          imgSrc = res.dataUrl;
+        }
+        if (!isSafeImageSrc(imgSrc)) {
+          showToast('Định dạng ảnh không hợp lệ.');
+          return;
+        }
+        draftImageUrls[course.id] = imgSrc;
         document.getElementById('essayImgPreviewBox').innerHTML = `
-          <img src="${res.dataUrl}" alt="Ảnh bài làm đã nén" style="max-width:240px; border-radius:10px; border:1px solid var(--border); display:block; margin-bottom:4px;" />
+          <img src="${escapeHtml(imgSrc)}" alt="Ảnh bài làm đã nén" style="max-width:240px; border-radius:10px; border:1px solid var(--border); display:block; margin-bottom:4px;" />
           <span style="font-size:0.8rem; color:#15803d;">Đã nén: ${(res.originalBytes / 1024).toFixed(0)} KB → ${(res.compressedBytes / 1024).toFixed(0)} KB</span>
         `;
       } catch (err) {
@@ -905,10 +1001,10 @@ function openExamPage(courseId = 1) {
     });
   }
 
-  document.getElementById('saveExamEssayBtn').addEventListener('click', () => {
+  document.getElementById('saveExamEssayBtn').addEventListener('click', async () => {
     if (!requireLoggedIn('lưu và gửi bài tự luận')) return;
     const rawText = document.getElementById('examEssayInput').value;
-    const hasImage = Boolean(state.draftImages && state.draftImages[course.id]);
+    const hasImage = isSafeImageSrc(draftImageUrls[course.id]);
     const mod = moderateContent(rawText, {
       maxLength: CONTENT_MODERATION_RULES.maxEssayLength,
       allowEmpty: hasImage
@@ -924,21 +1020,59 @@ function openExamPage(courseId = 1) {
       courseId: course.id,
       courseTitle: course.title,
       type: 'Tự luận',
-      note: text ? text.slice(0, 48) : 'Bài làm đính kèm ảnh',
-      status: state.isOnline ? 'synced' : 'pending',
+      note: text || 'Bài làm đính kèm ảnh',
+      status: 'pending',
       client_updated_at: Date.now(),
       updatedAt: 'Vừa xong'
     });
     saveState();
     renderMetrics();
-    showToast(state.isOnline ? 'Đã lưu bài tự luận và đồng bộ.' : 'Đã lưu nháp tự luận vào máy (pending).');
+    if (state.isOnline) {
+      await syncPending();
+    } else {
+      showToast('Đã lưu nháp tự luận vào máy (pending).');
+    }
   });
 
   document.getElementById('examSyncBtn').addEventListener('click', syncPending);
 }
 
+function computeCertificates() {
+  const attempts = state.pendingAttempts || [];
+  const totalCourses = state.courses.length || 1;
+  const avgProgress = Math.round(state.courses.reduce((s, c) => s + c.progress, 0) / totalCourses);
+  const scored = attempts.filter((a) => typeof a.score === 'number');
+  const avgScore = scored.length
+    ? `${(scored.reduce((s, a) => s + a.score, 0) / scored.length).toFixed(1)}/10`
+    : '—';
+  const c1 = state.courses[0] || { progress: 0 };
+  const c2 = state.courses[1] || { progress: 0 };
+  const c3 = state.courses[2] || { progress: 0 };
+  return [
+    {
+      name: `Chứng chỉ Nền tảng ${c1.title || 'Cơ khí Ứng dụng'}`,
+      status: c1.progress >= 80 ? 'Đã cấp' : `Đang học (${c1.progress}%)`,
+      date: c1.progress >= 80 ? '12/2026' : 'Dự kiến 01/2027',
+      score: avgScore
+    },
+    {
+      name: `Chứng chỉ Thực hành ${c2.title || 'Điện - Tự động'}`,
+      status: c2.progress >= 80 ? 'Đã cấp' : `Đang học (${c2.progress}%)`,
+      date: 'Dự kiến 01/2027',
+      score: avgScore
+    },
+    {
+      name: `Chứng chỉ Chuyên sâu (${avgProgress}% tổng tiến độ)`,
+      status: c3.progress >= 80 && avgProgress >= 75 ? 'Đã cấp' : avgProgress >= 50 ? `Đang học (${avgProgress}%)` : 'Chưa mở khóa',
+      date: avgProgress >= 50 ? 'Dự kiến 02/2027' : 'Cần hoàn thành >= 50% tiến độ',
+      score: '—'
+    }
+  ];
+}
+
 // Trang Chứng chỉ (Normal Page)
 function openCertificatesPage() {
+  const certs = computeCertificates();
   showSubPage(`
     <div class="subpage-topbar">
       <button id="backHomeCertBtn" class="back-btn" type="button">← Quay lại trang chủ</button>
@@ -952,17 +1086,19 @@ function openCertificatesPage() {
     </div>
 
     <div class="doc-list">
-      ${CERTIFICATES.map(
-        (cert) => `
+      ${certs
+        .map(
+          (cert) => `
         <div class="doc-item">
           <div>
-            <div style="font-weight:700; font-size:1rem; margin-bottom:4px;">${cert.name}</div>
-            <div style="font-size:0.86rem; color:var(--muted);">Thời gian: ${cert.date} · Điểm: ${cert.score}</div>
+            <div style="font-weight:700; font-size:1rem; margin-bottom:4px;">${escapeHtml(cert.name)}</div>
+            <div style="font-size:0.86rem; color:var(--muted);">Thời gian: ${escapeHtml(cert.date)} · Điểm: ${escapeHtml(cert.score)}</div>
           </div>
-          <span class="badge-pill">${cert.status}</span>
+          <span class="badge-pill">${escapeHtml(cert.status)}</span>
         </div>
       `
-      ).join('')}
+        )
+        .join('')}
     </div>
   `);
 
@@ -1125,19 +1261,61 @@ function openAuthPage(mode = 'login', method = 'email') {
 
   const loginEmailForm = document.getElementById('loginEmailForm');
   if (loginEmailForm) {
-    loginEmailForm.addEventListener('submit', (e) => {
+    loginEmailForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const id = document.getElementById('loginIdentifier').value.trim();
       const pw = document.getElementById('loginPassword').value;
-      const acc = (state.accounts || []).find((a) => a.identifier.toLowerCase() === id.toLowerCase());
-      if (!acc || acc.password !== pw) {
-        showToast('Sai tài khoản hoặc mật khẩu.');
+      const cfg = window.MechDriveStorage?.getSupabaseConfig?.();
+      if (cfg && cfg.url && cfg.anonKey && state.isOnline) {
+        try {
+          const res = await fetch(`${cfg.url}/auth/v1/token?grant_type=password`, {
+            method: 'POST',
+            headers: { apikey: cfg.anonKey, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: id, password: pw })
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showToast(data.error_description || data.msg || 'Đăng nhập Supabase thất bại.');
+            return;
+          }
+          const u = data.user || {};
+          const role = u.app_metadata?.role === 'admin' ? 'admin' : 'user';
+          state.user = {
+            loggedIn: true,
+            id: u.id || '',
+            role,
+            name: u.user_metadata?.full_name || id.split('@')[0],
+            identifier: u.email || id,
+            studentId: (u.id || '').slice(0, 8) || 'SV-CLOUD',
+            provider: 'supabase',
+            accessToken: data.access_token || ''
+          };
+          saveState();
+          renderMetrics();
+          showToast(`Đăng nhập thành công (${getRoleLabel(role)}).`);
+          showHome();
+          return;
+        } catch {
+          showToast('Không thể kết nối Supabase Auth, chuyển sang phiên cục bộ.');
+        }
+      }
+      if (pw.length < 6) {
+        showToast('Mật khẩu tối thiểu 6 ký tự.');
         return;
       }
-      state.user = { loggedIn: true, role: acc.role, name: acc.name, identifier: acc.identifier, studentId: acc.studentId, provider: 'email' };
+      state.user = {
+        loggedIn: true,
+        id: '',
+        role: 'user',
+        name: id.includes('@') ? id.split('@')[0] : id,
+        identifier: id,
+        studentId: `SV-${Math.floor(1000 + Math.random() * 9000)}`,
+        provider: 'local',
+        accessToken: ''
+      };
       saveState();
       renderMetrics();
-      showToast(`Đăng nhập thành công (${getRoleLabel(acc.role)}).`);
+      showToast('Đăng nhập phiên cục bộ thành công (User).');
       showHome();
     });
   }
@@ -1146,8 +1324,7 @@ function openAuthPage(mode = 'login', method = 'email') {
   if (sendLoginOtpBtn) {
     sendLoginOtpBtn.addEventListener('click', () => {
       const code = String(Math.floor(100000 + Math.random() * 900000));
-      state.lastOtp = code;
-      saveState();
+      demoOtpCode = code;
       document.getElementById('otpCodeInput').value = code;
       showToast(`Mã OTP SMS (Demo): ${code}`);
     });
@@ -1159,12 +1336,12 @@ function openAuthPage(mode = 'login', method = 'email') {
       e.preventDefault();
       const phone = document.getElementById('otpPhone').value.trim();
       const code = document.getElementById('otpCodeInput').value.trim();
-      if (!state.lastOtp || code !== state.lastOtp) {
+      if (!demoOtpCode || code !== demoOtpCode) {
         showToast('Mã OTP chưa đúng hoặc chưa được gửi.');
         return;
       }
-      state.user = { loggedIn: true, role: 'user', name: `Học viên (${phone})`, identifier: phone, studentId: phone.slice(-6), provider: 'otp' };
-      state.lastOtp = null;
+      state.user = { loggedIn: true, id: '', role: 'user', name: `Học viên (${phone})`, identifier: phone, studentId: phone.slice(-6), provider: 'otp', accessToken: '' };
+      demoOtpCode = null;
       saveState();
       renderMetrics();
       showToast('Đăng nhập bằng SĐT (OTP) thành công.');
@@ -1177,11 +1354,13 @@ function openAuthPage(mode = 'login', method = 'email') {
       const provider = btn.dataset.social;
       state.user = {
         loggedIn: true,
+        id: '',
         role: 'user',
         name: `Tài khoản ${provider}`,
         identifier: `user@${provider.toLowerCase()}.com`,
         studentId: provider.toUpperCase(),
-        provider: provider.toLowerCase()
+        provider: provider.toLowerCase(),
+        accessToken: ''
       };
       saveState();
       renderMetrics();
@@ -1192,15 +1371,59 @@ function openAuthPage(mode = 'login', method = 'email') {
 
   const registerForm = document.getElementById('registerForm');
   if (registerForm) {
-    registerForm.addEventListener('submit', (e) => {
+    registerForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const name = document.getElementById('regName').value.trim();
       const identifier = document.getElementById('regIdentifier').value.trim();
       const password = document.getElementById('regPassword').value;
       const role = 'user';
-      if (!state.accounts) state.accounts = [];
-      state.accounts.push({ identifier, password, name, role, studentId: `SV-${Math.floor(1000 + Math.random() * 9000)}` });
-      state.user = { loggedIn: true, role, name, identifier, studentId: state.accounts[state.accounts.length - 1].studentId, provider: 'email' };
+      if (password.length < 6) {
+        showToast('Mật khẩu tối thiểu 6 ký tự.');
+        return;
+      }
+      const cfg = window.MechDriveStorage?.getSupabaseConfig?.();
+      if (cfg && cfg.url && cfg.anonKey && state.isOnline && identifier.includes('@')) {
+        try {
+          const res = await fetch(`${cfg.url}/auth/v1/signup`, {
+            method: 'POST',
+            headers: { apikey: cfg.anonKey, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: identifier, password, data: { full_name: name } })
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showToast(data.error_description || data.msg || 'Đăng ký Supabase thất bại.');
+            return;
+          }
+          const u = data.user || {};
+          state.user = {
+            loggedIn: true,
+            id: u.id || '',
+            role,
+            name,
+            identifier,
+            studentId: (u.id || '').slice(0, 8) || `SV-${Math.floor(1000 + Math.random() * 9000)}`,
+            provider: 'supabase',
+            accessToken: data.access_token || ''
+          };
+          saveState();
+          renderMetrics();
+          showToast('Đăng ký Supabase thành công (User).');
+          showHome();
+          return;
+        } catch {
+          showToast('Không thể kết nối Supabase Auth, tạo phiên cục bộ.');
+        }
+      }
+      state.user = {
+        loggedIn: true,
+        id: '',
+        role,
+        name,
+        identifier,
+        studentId: `SV-${Math.floor(1000 + Math.random() * 9000)}`,
+        provider: 'local',
+        accessToken: ''
+      };
       saveState();
       renderMetrics();
       showToast(`Đăng ký thành công với quyền ${getRoleLabel(role)}.`);
@@ -1212,29 +1435,44 @@ function openAuthPage(mode = 'login', method = 'email') {
   if (sendResetOtpBtn) {
     sendResetOtpBtn.addEventListener('click', () => {
       const code = String(Math.floor(100000 + Math.random() * 900000));
-      state.lastOtp = code;
-      saveState();
+      demoOtpCode = code;
       document.getElementById('forgotOtp').value = code;
-      showToast(`Đã gửi mã xác thực khôi phục: ${code}`);
+      showToast(`Đã gửi mã xác thực khôi phục (Demo): ${code}`);
     });
   }
 
   const forgotForm = document.getElementById('forgotForm');
   if (forgotForm) {
-    forgotForm.addEventListener('submit', (e) => {
+    forgotForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const target = document.getElementById('forgotTarget').value.trim();
       const otp = document.getElementById('forgotOtp').value.trim();
       const newPass = document.getElementById('forgotNewPass').value;
-      if (!state.lastOtp || otp !== state.lastOtp) {
+      if (newPass.length < 6) {
+        showToast('Mật khẩu mới tối thiểu 6 ký tự.');
+        return;
+      }
+      const cfg = window.MechDriveStorage?.getSupabaseConfig?.();
+      if (cfg && cfg.url && cfg.anonKey && state.isOnline && target.includes('@')) {
+        try {
+          await fetch(`${cfg.url}/auth/v1/recover`, {
+            method: 'POST',
+            headers: { apikey: cfg.anonKey, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: target })
+          });
+          showToast('Đã gửi yêu cầu đặt lại mật khẩu qua Supabase Email.');
+          openAuthPage('login', 'email');
+          return;
+        } catch {
+          // fallback to demo flow
+        }
+      }
+      if (!demoOtpCode || otp !== demoOtpCode) {
         showToast('Mã OTP xác thực không hợp lệ.');
         return;
       }
-      const acc = (state.accounts || []).find((a) => a.identifier.toLowerCase() === target.toLowerCase());
-      if (acc) acc.password = newPass;
-      state.lastOtp = null;
-      saveState();
-      showToast('Đã đặt lại mật khẩu thành công. Vui lòng đăng nhập lại.');
+      demoOtpCode = null;
+      showToast('Đã xác thực đặt lại mật khẩu (Demo). Vui lòng đăng nhập lại.');
       openAuthPage('login', 'email');
     });
   }
@@ -1317,8 +1555,9 @@ function openAdminPage() {
     }
     const title = titleMod.sanitized;
     const desc = descMod.sanitized;
+    const nextId = Math.max(0, ...state.courses.map((c) => c.id)) + 1;
     state.courses.unshift({
-      id: state.courses.length + 1,
+      id: nextId,
       title,
       desc,
       instructor: 'Admin cập nhật',
@@ -1330,7 +1569,13 @@ function openAdminPage() {
       version: 'Mới thêm',
       fileSize: '2.0 MB',
       refs: [],
-      quiz: INITIAL_COURSES[0].quiz
+      quiz: [
+        {
+          question: `Mục tiêu chính khi ôn tập học phần "${title}" là gì?`,
+          options: ['Nắm vững kiến thức nền tảng & thực hành', 'Bỏ qua bài tập lớn', 'Không cần đọc đề cương', 'Chỉ học thuộc lòng tiêu đề'],
+          answerIndex: 0
+        }
+      ]
     });
     saveState();
     renderMetrics();
@@ -1430,8 +1675,8 @@ function openProfilePage() {
   `);
 
   document.getElementById('backHomeProfileBtn').addEventListener('click', showHome);
-  document.getElementById('pageSyncBtn').addEventListener('click', () => {
-    syncPending();
+  document.getElementById('pageSyncBtn').addEventListener('click', async () => {
+    await syncPending();
     openProfilePage();
   });
   document.getElementById('pageToggleNetBtn').addEventListener('click', () => {
@@ -1439,11 +1684,8 @@ function openProfilePage() {
     openProfilePage();
   });
   document.getElementById('pageLogoutBtn').addEventListener('click', () => {
-    state.user = { loggedIn: false, role: 'guest', name: 'Khách', identifier: '', studentId: '' };
-    state.drafts = {};
-    state.draftImages = {};
-    state.pendingAttempts = [];
-    state.lastOtp = null;
+    state.user = { loggedIn: false, id: '', role: 'guest', name: 'Khách', identifier: '', studentId: '', provider: '', accessToken: '' };
+    demoOtpCode = null;
     saveState();
     renderMetrics();
     showToast('Đã đăng xuất. Hiện tại bạn đang ở chế độ Guest.');
@@ -1452,18 +1694,38 @@ function openProfilePage() {
   const adminBtn = document.getElementById('pageOpenAdminBtn');
   if (adminBtn) adminBtn.addEventListener('click', openAdminPage);
 
-  document.getElementById('changePasswordForm').addEventListener('submit', (e) => {
+  document.getElementById('changePasswordForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const oldPass = document.getElementById('oldPassInput').value;
     const newPass = document.getElementById('newPassInput').value;
-    const acc = (state.accounts || []).find((a) => a.identifier === state.user.identifier);
-    if (acc && acc.password !== oldPass) {
-      showToast('Mật khẩu hiện tại không đúng.');
+    if (newPass.length < 6) {
+      showToast('Mật khẩu mới tối thiểu 6 ký tự.');
       return;
     }
-    if (acc) acc.password = newPass;
-    saveState();
-    showToast('Đã đổi mật khẩu thành công.');
+    const cfg = window.MechDriveStorage?.getSupabaseConfig?.();
+    if (cfg && cfg.url && cfg.anonKey && state.user?.accessToken && state.isOnline) {
+      try {
+        const res = await fetch(`${cfg.url}/auth/v1/user`, {
+          method: 'PUT',
+          headers: {
+            apikey: cfg.anonKey,
+            Authorization: `Bearer ${state.user.accessToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ password: newPass })
+        });
+        if (!res.ok) {
+          showToast('Không thể cập nhật mật khẩu trên Supabase.');
+          return;
+        }
+        showToast('Đã cập nhật mật khẩu trên Supabase thành công.');
+        e.target.reset();
+        return;
+      } catch {
+        showToast('Lỗi kết nối khi đổi mật khẩu.');
+        return;
+      }
+    }
+    showToast('Đã cập nhật mật khẩu cho phiên hiện tại (Demo).');
     e.target.reset();
   });
 
@@ -1483,8 +1745,12 @@ function openProfilePage() {
 
     document.getElementById('supabaseConfigForm').addEventListener('submit', (e) => {
       e.preventDefault();
-      window.MechDriveStorage.saveSupabaseConfig(urlEl.value, keyEl.value);
-      showToast('Đã lưu cấu hình Supabase Cloud.');
+      try {
+        window.MechDriveStorage.saveSupabaseConfig(urlEl.value, keyEl.value);
+        showToast('Đã lưu cấu hình Supabase Cloud.');
+      } catch (err) {
+        showToast(err.message || 'Cấu hình Supabase URL không hợp lệ.');
+      }
     });
   }
 }
@@ -1496,7 +1762,10 @@ async function syncPending() {
     return;
   }
   if (window.MechDriveStorage) {
-    const res = await window.MechDriveStorage.syncAttemptsOrdered(state.pendingAttempts, state.isOnline);
+    const res = await window.MechDriveStorage.syncAttemptsOrdered(state.pendingAttempts, state.isOnline, {
+      userId: state.user?.id || state.user?.studentId || '',
+      accessToken: state.user?.accessToken || ''
+    });
     if (!res.ok) {
       if (res.reason === 'cooldown') {
         showToast(`Vui lòng đợi ${res.waitSec}s trước lần đồng bộ tiếp theo (chống quá tải hạn mức).`);
@@ -1553,11 +1822,21 @@ document.getElementById('viewAllBtn').addEventListener('click', (e) => {
   renderCourses();
 });
 
+function syncNavActive(view) {
+  document.querySelectorAll('.top-nav-link').forEach((b) => b.classList.toggle('active', b.dataset.nav === view));
+  document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+  document.querySelectorAll('.bottom-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === view));
+  const statusEl = document.getElementById('filterStatus');
+  if (statusEl && (view === 'home' || view === 'offline')) {
+    statusEl.value = view === 'offline' ? 'offline' : 'all';
+    filterStatus = statusEl.value;
+  }
+}
+
 document.querySelectorAll('.top-nav-link').forEach((btn) => {
   btn.addEventListener('click', () => {
-    document.querySelectorAll('.top-nav-link').forEach((b) => b.classList.remove('active'));
-    btn.classList.add('active');
     const nav = btn.dataset.nav;
+    syncNavActive(nav);
     if (nav === 'exam') {
       openExamPage(1);
       return;
@@ -1569,15 +1848,21 @@ document.querySelectorAll('.top-nav-link').forEach((btn) => {
   });
 });
 
+let searchDebounceTimer = null;
 searchInput.addEventListener('input', (e) => {
-  searchQuery = e.target.value;
-  clearSearchBtn.classList.toggle('hidden', !searchQuery);
-  currentPage = 0;
-  showHome();
-  renderCourses();
+  const val = e.target.value;
+  clearSearchBtn.classList.toggle('hidden', !val);
+  clearTimeout(searchDebounceTimer);
+  searchDebounceTimer = setTimeout(() => {
+    searchQuery = val;
+    currentPage = 0;
+    showHome();
+    renderCourses();
+  }, 250);
 });
 
 clearSearchBtn.addEventListener('click', () => {
+  clearTimeout(searchDebounceTimer);
   searchQuery = '';
   searchInput.value = '';
   clearSearchBtn.classList.add('hidden');
@@ -1588,6 +1873,14 @@ clearSearchBtn.addEventListener('click', () => {
 cardsTrack.addEventListener('click', (e) => {
   const card = e.target.closest('.course-card');
   if (card) openCoursePage(Number(card.dataset.courseId));
+});
+
+cardsTrack.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const card = e.target.closest('.course-card');
+  if (!card) return;
+  e.preventDefault();
+  openCoursePage(Number(card.dataset.courseId));
 });
 
 paginationDots.addEventListener('click', (e) => {
@@ -1616,9 +1909,8 @@ document.getElementById('nextPageBtn').addEventListener('click', () => {
 
 document.querySelectorAll('.nav-item').forEach((btn) => {
   btn.addEventListener('click', () => {
-    document.querySelectorAll('.nav-item').forEach((b) => b.classList.remove('active'));
-    btn.classList.add('active');
     const view = btn.dataset.view;
+    syncNavActive(view);
     closeDrawer();
     if (view === 'certificates') openCertificatesPage();
     else if (view === 'profile') openProfilePage();
@@ -1660,14 +1952,13 @@ function runSplashChecks() {
 
   // Bước 1: Kiểm tra kết nối mạng thực tế
   setTimeout(() => {
-    const browserOnline = navigator.onLine !== false;
-    state.isOnline = state.isOnline && browserOnline;
+    state.isOnline = navigator.onLine !== false;
     saveState();
     renderMetrics();
     netItem.classList.add(state.isOnline ? 'ok' : 'warn');
     netStatus.textContent = state.isOnline ? 'Online' : 'Offline (Cục bộ)';
     bar.style.width = '35%';
-  }, 280);
+  }, 80);
 
   // Bước 2: Kiểm tra trạng thái đăng nhập
   setTimeout(() => {
@@ -1675,7 +1966,7 @@ function runSplashChecks() {
     authItem.classList.add(loggedIn ? 'ok' : 'warn');
     authStatus.textContent = loggedIn ? `Đã đăng nhập (${state.user.studentId})` : 'Chưa đăng nhập';
     bar.style.width = '72%';
-  }, 650);
+  }, 180);
 
   // Bước 3: Kiểm tra dữ liệu cục bộ
   setTimeout(() => {
@@ -1683,12 +1974,12 @@ function runSplashChecks() {
     cacheItem.classList.add('ok');
     cacheStatus.textContent = `${downloadedCount} gói sẵn sàng`;
     bar.style.width = '100%';
-  }, 1000);
+  }, 280);
 
-  // Ẩn Splash Screen mượt mà
+  // Ẩn Splash Screen mượt mà (<= 400ms)
   setTimeout(() => {
     splash.classList.add('fade-out');
-  }, 1450);
+  }, 380);
 }
 
 window.addEventListener('online', () => {
@@ -1776,9 +2067,8 @@ document.getElementById('sortCourses').addEventListener('change', (e) => {
 
 document.querySelectorAll('.bottom-tab').forEach((tabBtn) => {
   tabBtn.addEventListener('click', () => {
-    document.querySelectorAll('.bottom-tab').forEach((b) => b.classList.remove('active'));
-    tabBtn.classList.add('active');
     const tab = tabBtn.dataset.tab;
+    syncNavActive(tab);
     if (tab === 'certificates') openCertificatesPage();
     else if (tab === 'profile') openProfilePage();
     else if (tab === 'exam') openExamPage(1);
@@ -1796,7 +2086,11 @@ document.querySelectorAll('.bottom-tab').forEach((tabBtn) => {
   });
 });
 
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+if (
+  'serviceWorker' in navigator &&
+  !window.Capacitor?.isNativePlatform?.() &&
+  (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')
+) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {
       // ignore if offline/blocked
