@@ -306,7 +306,7 @@ const CERTIFICATES = [
   { name: 'Chứng chỉ Thiết kế Chi tiết máy', status: 'Chưa mở khóa', date: 'Cần hoàn thành học phần 2', score: '—' }
 ];
 
-const STORAGE_KEY = 'mech_ready_state_v11';
+const STORAGE_KEY = 'mech_ready_state_v12';
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -377,6 +377,7 @@ function loadState() {
       delete parsed.accounts;
       delete parsed.lastOtp;
       delete parsed.draftImages;
+      parsed.isOnline = navigator.onLine !== false;
       return parsed;
     }
   } catch {
@@ -890,7 +891,7 @@ function openExamPage(courseId = 1) {
         <h3>Phiếu trả lời</h3>
         <p style="font-size:0.85rem; color:var(--muted); margin:0;">Trạng thái đồng bộ hiện tại: <strong>${state.isOnline ? 'Online' : 'Offline'}</strong></p>
         <div class="exam-q-nav">
-          ${questions.map((_, idx) => `<button class="exam-q-chip" data-q-idx="${idx}" type="button">${idx + 1}</button>`).join('')}
+          ${questions.map((_, idx) => `<button class="exam-q-chip" data-q="${idx}" type="button">${idx + 1}</button>`).join('')}
         </div>
         <button id="examSyncBtn" class="btn-secondary" type="button" style="width:100%;">Đồng bộ bài làm lên Cloud</button>
       </aside>
@@ -908,12 +909,24 @@ function openExamPage(courseId = 1) {
     }).catch(() => {});
   }
 
-  subPageView.querySelectorAll('.exam-q-chip').forEach((chip) => {
+  subPageView.querySelectorAll('.exam-q-chip[data-q]').forEach((chip) => {
     chip.addEventListener('click', () => {
-      const target = document.getElementById(`examQBlock_${chip.dataset.qIdx}`);
+      const target = document.getElementById(`examQBlock_${chip.dataset.q}`);
       if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
   });
+
+  const syncAnsweredChips = () => {
+    questions.forEach((_, qIdx) => {
+      const checked = Boolean(document.querySelector(`input[name="examQ_${qIdx}"]:checked`));
+      const chip = subPageView.querySelector(`.exam-q-chip[data-q="${qIdx}"]`);
+      if (chip) chip.classList.toggle('answered', checked);
+    });
+  };
+  subPageView.querySelectorAll('input[name^="examQ_"]').forEach((inp) => {
+    inp.addEventListener('change', syncAnsweredChips);
+  });
+  syncAnsweredChips();
 
   document.getElementById('backCourseBtn').addEventListener('click', showHome);
   document.getElementById('examCourseSelect').addEventListener('change', (e) => {
@@ -1045,27 +1058,40 @@ function computeCertificates() {
   const avgScore = scored.length
     ? `${(scored.reduce((s, a) => s + a.score, 0) / scored.length).toFixed(1)}/10`
     : '—';
-  const c1 = state.courses[0] || { progress: 0 };
-  const c2 = state.courses[1] || { progress: 0 };
-  const c3 = state.courses[2] || { progress: 0 };
+  const c1 = state.courses[0] || { id: 1, title: 'Cơ khí Ứng dụng', progress: 0 };
+  const c2 = state.courses[1] || { id: 2, title: 'Điện - Tự động', progress: 0 };
+  const c3 = state.courses[2] || { id: 3, title: 'Cơ khí động lực', progress: 0 };
+  const c4 = state.courses[3] || { id: 4, title: 'Công nghệ thông tin', progress: 0 };
   return [
     {
-      name: `Chứng chỉ Nền tảng ${c1.title || 'Cơ khí Ứng dụng'}`,
+      id: 'cert-1',
+      name: `Chứng chỉ Nền tảng ${c1.title}`,
+      courseIds: [c1.id],
+      primaryCourseId: c1.id,
+      earned: c1.progress >= 80,
       status: c1.progress >= 80 ? 'Đã cấp' : `Đang học (${c1.progress}%)`,
       date: c1.progress >= 80 ? '12/2026' : 'Dự kiến 01/2027',
       score: avgScore
     },
     {
-      name: `Chứng chỉ Thực hành ${c2.title || 'Điện - Tự động'}`,
+      id: 'cert-2',
+      name: `Chứng chỉ Thực hành ${c2.title}`,
+      courseIds: [c2.id],
+      primaryCourseId: c2.id,
+      earned: c2.progress >= 80,
       status: c2.progress >= 80 ? 'Đã cấp' : `Đang học (${c2.progress}%)`,
       date: 'Dự kiến 01/2027',
       score: avgScore
     },
     {
+      id: 'cert-3',
       name: `Chứng chỉ Chuyên sâu (${avgProgress}% tổng tiến độ)`,
+      courseIds: [c3.id, c4.id],
+      primaryCourseId: c3.id,
+      earned: c3.progress >= 80 && avgProgress >= 75,
       status: c3.progress >= 80 && avgProgress >= 75 ? 'Đã cấp' : avgProgress >= 50 ? `Đang học (${avgProgress}%)` : 'Chưa mở khóa',
       date: avgProgress >= 50 ? 'Dự kiến 02/2027' : 'Cần hoàn thành >= 50% tiến độ',
-      score: '—'
+      score: avgScore
     }
   ];
 }
@@ -1081,20 +1107,42 @@ function openCertificatesPage() {
     <div class="page-header-box">
       <div>
         <h1>Chứng chỉ MechDrive Ready</h1>
-        <p>Theo dõi tiến độ hoàn thành học phần và chứng chỉ chuyên ngành.</p>
+        <p>Theo dõi tiến độ hoàn thành học phần, xem chi tiết điều kiện và tải chứng chỉ.</p>
       </div>
     </div>
 
     <div class="doc-list">
       ${certs
         .map(
-          (cert) => `
-        <div class="doc-item">
-          <div>
-            <div style="font-weight:700; font-size:1rem; margin-bottom:4px;">${escapeHtml(cert.name)}</div>
-            <div style="font-size:0.86rem; color:var(--muted);">Thời gian: ${escapeHtml(cert.date)} · Điểm: ${escapeHtml(cert.score)}</div>
+          (cert, idx) => `
+        <div class="doc-item" style="flex-direction:column; align-items:stretch; gap:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+            <div>
+              <div style="font-weight:700; font-size:1rem; margin-bottom:4px;">${escapeHtml(cert.name)}</div>
+              <div style="font-size:0.86rem; color:var(--muted);">Thời gian: ${escapeHtml(cert.date)} · Điểm TB: ${escapeHtml(cert.score)}</div>
+            </div>
+            <span class="badge-pill">${escapeHtml(cert.status)}</span>
           </div>
-          <span class="badge-pill">${escapeHtml(cert.status)}</span>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn-secondary cert-detail-btn" data-cert-idx="${idx}" type="button" style="height:36px; padding:0 12px; font-size:0.84rem;">Xem chi tiết</button>
+            <button class="btn-outline-orange cert-open-course-btn" data-course-id="${escapeHtml(cert.primaryCourseId)}" type="button" style="height:36px; padding:0 12px; font-size:0.84rem;">${cert.earned ? 'Mở môn học' : 'Học tiếp'}</button>
+            ${
+              cert.earned
+                ? `<button class="btn-solid-orange cert-print-btn" data-cert-idx="${idx}" type="button" style="height:36px; padding:0 12px; font-size:0.84rem;">Tải chứng chỉ</button>`
+                : ''
+            }
+          </div>
+          <div id="certDetail_${idx}" class="hidden" style="background:var(--bg-soft); border:1px solid var(--border); border-radius:8px; padding:10px 12px; font-size:0.85rem;">
+            <strong>Học phần yêu cầu:</strong>
+            <ul style="margin:6px 0 0 18px; padding:0;">
+              ${cert.courseIds
+                .map((cid) => {
+                  const c = state.courses.find((item) => item.id === cid);
+                  return c ? `<li>${escapeHtml(c.title)} — Tiến độ: <strong>${escapeHtml(c.progress)}%</strong></li>` : '';
+                })
+                .join('')}
+            </ul>
+          </div>
         </div>
       `
         )
@@ -1103,6 +1151,31 @@ function openCertificatesPage() {
   `);
 
   document.getElementById('backHomeCertBtn').addEventListener('click', showHome);
+  subPageView.querySelectorAll('.cert-detail-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const panel = document.getElementById(`certDetail_${btn.dataset.certIdx}`);
+      if (panel) panel.classList.toggle('hidden');
+    });
+  });
+  subPageView.querySelectorAll('.cert-open-course-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      openCoursePage(Number(btn.dataset.courseId));
+    });
+  });
+  subPageView.querySelectorAll('.cert-print-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const cert = certs[Number(btn.dataset.certIdx)];
+      if (!cert || !cert.earned) return;
+      const win = window.open('', '_blank', 'width=760,height=560');
+      if (!win) {
+        showToast('Trình duyệt đang chặn cửa sổ in chứng chỉ.');
+        return;
+      }
+      const holder = escapeHtml(state.user?.name || 'Học viên MechDrive Ready');
+      win.document.write(`<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${escapeHtml(cert.name)}</title></head><body style="font-family:sans-serif;padding:48px;text-align:center;border:8px double #18273e;margin:24px;"><h1>MECHDRIVE READY · HYUTE</h1><h2>CHỨNG NHẬN HOÀN THÀNH</h2><p style="font-size:1.2rem;">Cấp cho học viên: <strong>${holder}</strong></p><p style="font-size:1.1rem;">${escapeHtml(cert.name)}</p><p>Điểm trung bình: <strong>${escapeHtml(cert.score)}</strong> · Ngày cấp: <strong>${escapeHtml(cert.date)}</strong></p><script>window.print();</script></body></html>`);
+      win.document.close();
+    });
+  });
 }
 
 // Trang Đăng nhập / Đăng ký / Quên mật khẩu (Normal Page)
@@ -1736,7 +1809,7 @@ function openProfilePage() {
     if (urlEl) urlEl.value = cfg.url || '';
     if (keyEl) keyEl.value = cfg.anonKey || '';
 
-    window.MechDriveStorage.getUsageReport().then((rep) => {
+    ensureOfflinePackagesSeeded().then(() => window.MechDriveStorage.getUsageReport()).then((rep) => {
       const txt = document.getElementById('usageReportText');
       if (txt) {
         txt.textContent = `Bộ nhớ cục bộ: ${rep.localUsedMB} MB / ${rep.localQuotaMB} MB · Đã cache: ${rep.cachedPackages} gói · Giới hạn đồng bộ: ${rep.cooldownSec}s/lần`;
@@ -2098,6 +2171,21 @@ if (
   });
 }
 
+let offlineSeedPromise = null;
+function ensureOfflinePackagesSeeded() {
+  if (!window.MechDriveStorage || typeof window.MechDriveStorage.saveMaterialPackageLocally !== 'function') {
+    return Promise.resolve();
+  }
+  if (!offlineSeedPromise) {
+    const downloadedCourses = state.courses.filter((c) => c.downloaded);
+    offlineSeedPromise = Promise.all(
+      downloadedCourses.map((c) => window.MechDriveStorage.saveMaterialPackageLocally(c).catch(() => {}))
+    );
+  }
+  return offlineSeedPromise;
+}
+
+ensureOfflinePackagesSeeded();
 renderMetrics();
 renderCourses();
 runSplashChecks();

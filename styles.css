@@ -750,22 +750,27 @@ select {
 
 .page-dot {
   position: relative;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+  min-width: 44px;
+  min-height: 44px;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: none;
-  background: #cbd5e1;
   cursor: pointer;
   padding: 0;
 }
 
-.page-dot::after {
+.page-dot::before {
   content: '';
-  position: absolute;
-  inset: -18px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #cbd5e1;
+  transition: width 0.2s ease, background-color 0.2s ease;
 }
 
-.page-dot.active {
+.page-dot.active::before {
   background: var(--navy);
   width: 20px;
   border-radius: 99px;
@@ -965,6 +970,12 @@ select {
   background: #fff;
   font-weight: 600;
   cursor: pointer;
+}
+
+.exam-q-chip.answered {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
 }
 
 .quiz-option {
@@ -1278,7 +1289,7 @@ select {
 @media (max-width: 768px) {
   .mobile-bottom-bar { display: flex; }
   .main-shell { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
-  .toast { bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
+  .toast { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); left: 16px; right: 16px; }
 }
 
 @media (max-width: 680px) {
