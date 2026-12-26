@@ -306,7 +306,7 @@ const CERTIFICATES = [
   { name: 'Chứng chỉ Thiết kế Chi tiết máy', status: 'Chưa mở khóa', date: 'Cần hoàn thành học phần 2', score: '—' }
 ];
 
-const STORAGE_KEY = 'mech_ready_state_v12';
+const STORAGE_KEY = 'mech_ready_state_v13';
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -377,6 +377,7 @@ function loadState() {
       delete parsed.accounts;
       delete parsed.lastOtp;
       delete parsed.draftImages;
+      if (!parsed.completedExercises) parsed.completedExercises = {};
       parsed.isOnline = navigator.onLine !== false;
       return parsed;
     }
@@ -397,7 +398,8 @@ function loadState() {
     },
     pendingAttempts: [],
     courses: INITIAL_COURSES,
-    drafts: {}
+    drafts: {},
+    completedExercises: {}
   };
 }
 
@@ -452,13 +454,24 @@ function showToast(msg) {
   toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2800);
 }
 
+let examTimerInterval = null;
+
+function clearExamTimer() {
+  if (examTimerInterval) {
+    clearInterval(examTimerInterval);
+    examTimerInterval = null;
+  }
+}
+
 function showHome() {
+  clearExamTimer();
   subPageView.classList.add('hidden');
   homeView.classList.remove('hidden');
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function showSubPage(html) {
+  clearExamTimer();
   homeView.classList.add('hidden');
   subPageView.innerHTML = html;
   subPageView.classList.remove('hidden');
@@ -810,17 +823,93 @@ function openCoursePage(courseId) {
   });
 }
 
+function getCourseExercises(course) {
+  const baseQuiz = course.quiz && course.quiz.length ? course.quiz : INITIAL_COURSES[0].quiz;
+  const refs = course.refs || [];
+  return Array.from({ length: 10 }, (_, idx) => {
+    const refTitle = refs[idx % Math.max(1, refs.length)]?.title || course.title;
+    const q = baseQuiz[idx % baseQuiz.length];
+    return {
+      index: idx,
+      label: `Bài ${idx + 1}`,
+      title: `Bài ${idx + 1}: Thực hành ${course.title} (${refTitle})`,
+      quiz: [
+        q,
+        {
+          question: `[${course.title} - Bài ${idx + 1}] Khi ôn tập nội dung "${refTitle}", bước nào quan trọng nhất?`,
+          options: [
+            'Đọc kỹ mục tiêu đề cương & giải bài tập mẫu',
+            'Bỏ qua phần kiểm tra tự luận',
+            'Không cần đối chiếu đáp án',
+            'Chỉ xem tiêu đề tài liệu'
+          ],
+          answerIndex: 0
+        }
+      ],
+      essayPrompt: `Trình bày tóm tắt phương pháp giải quyết vấn đề trọng tâm trong ${refTitle} (Bài ${idx + 1}).`
+    };
+  });
+}
+
+function getStudentCompetency(courseId = null) {
+  const map = state.completedExercises || {};
+  const threshold = 7;
+  let completedCount = 0;
+  const scores = [];
+
+  if (courseId !== null) {
+    const cMap = map[courseId] || {};
+    Object.values(cMap).forEach((entry) => {
+      if (entry) {
+        completedCount++;
+        if (typeof entry.score === 'number') scores.push(entry.score);
+      }
+    });
+  } else {
+    Object.values(map).forEach((cMap) => {
+      Object.values(cMap || {}).forEach((entry) => {
+        if (entry) {
+          completedCount++;
+          if (typeof entry.score === 'number') scores.push(entry.score);
+        }
+      });
+    });
+  }
+
+  const avgScoreNum = scores.length ? scores.reduce((s, v) => s + v, 0) / scores.length : 0;
+  const avgScore = scores.length ? `${avgScoreNum.toFixed(1)}/10` : '—';
+  let rating = 'Đang rèn luyện';
+  if (completedCount >= 9 && avgScoreNum >= 8.5) rating = 'Xuất sắc';
+  else if (completedCount >= 8 && avgScoreNum >= 7.0) rating = 'Khá';
+  else if (completedCount >= threshold) rating = 'Đạt chuẩn (>= 7 bài)';
+
+  return {
+    completedCount,
+    threshold,
+    avgScore,
+    rating,
+    eligibleForCert: completedCount >= threshold
+  };
+}
+
 // Trang Phòng luyện thi toàn màn hình (Normal Page)
-function openExamPage(courseId = 1) {
+function openExamPage(courseId = 1, exerciseIdx = 0) {
   const course = state.courses.find((c) => c.id === courseId) || state.courses[0];
-  const savedDraft = state.drafts[course.id] || '';
-  const questions = course.quiz || [];
-  const cachedImgSrc = isSafeImageSrc(draftImageUrls[course.id]) ? draftImageUrls[course.id] : '';
+  const exercises = getCourseExercises(course);
+  const safeExIdx = Math.max(0, Math.min(exercises.length - 1, Number(exerciseIdx) || 0));
+  const currentEx = exercises[safeExIdx];
+  const draftKey = `${course.id}_ex${safeExIdx}`;
+  const savedDraft = state.drafts[draftKey] || state.drafts[course.id] || '';
+  const questions = currentEx.quiz || [];
+  const cachedImgSrc = isSafeImageSrc(draftImageUrls[draftKey]) ? draftImageUrls[draftKey] : '';
+  const comp = getStudentCompetency(course.id);
+  const courseDoneMap = (state.completedExercises && state.completedExercises[course.id]) || {};
 
   showSubPage(`
     <div class="subpage-topbar">
       <button id="backCourseBtn" class="back-btn" type="button">← Quay lại trang chủ</button>
-      <div style="display:flex; align-items:center; gap:10px;">
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <span id="examTimerDisplay" class="exam-timer-pill" role="timer" aria-live="off">⏱ 03:00</span>
         <label for="examCourseSelect" style="font-size:0.88rem; font-weight:600;">Chọn môn thi:</label>
         <select id="examCourseSelect" style="height:38px; border-radius:10px; border:1px solid var(--border); padding:0 12px;">
           ${state.courses.map((c) => `<option value="${escapeHtml(c.id)}" ${c.id === course.id ? 'selected' : ''}>${escapeHtml(c.title)}</option>`).join('')}
@@ -831,11 +920,21 @@ function openExamPage(courseId = 1) {
     <div class="page-header-box">
       <div>
         <h1>Phòng luyện thi: ${escapeHtml(course.title)}</h1>
-        <p>Trắc nghiệm tự chấm điểm · Tự luận lưu nháp cục bộ khi mất mạng (${state.isOnline ? 'Online' : 'Offline'})</p>
+        <p>${escapeHtml(currentEx.title)} · Trắc nghiệm + Tự luận (3 phút/bài · ${state.isOnline ? 'Online' : 'Offline'})</p>
       </div>
       <span class="cover-badge-status ${course.downloaded ? 'saved' : ''}" style="border:1px solid var(--border);">
         ${course.downloaded ? 'Sẵn sàng thi Offline' : 'Chế độ trực tuyến'}
       </span>
+    </div>
+
+    <div class="exercise-tabs" role="tablist" aria-label="Danh sách 10 bài tập theo ngành">
+      ${exercises
+        .map((ex) => {
+          const isDone = Boolean(courseDoneMap[ex.index]);
+          const isActive = ex.index === safeExIdx;
+          return `<button class="exercise-tab ${isDone ? 'done' : ''} ${isActive ? 'active' : ''}" data-ex-idx="${ex.index}" type="button">${escapeHtml(ex.label)}${isDone ? ' ✓' : ''}</button>`;
+        })
+        .join('')}
     </div>
 
     <div class="exam-layout">
@@ -869,6 +968,7 @@ function openExamPage(courseId = 1) {
 
         <div class="panel-card">
           <h2>Phần 2: Tự luận (Lưu nháp &amp; Nén ảnh cục bộ)</h2>
+          <p style="font-size:0.86rem; color:var(--muted); margin:0 0 10px;">${escapeHtml(currentEx.essayPrompt)}</p>
           <textarea id="examEssayInput" class="essay-area" placeholder="Nhập lời giải tự luận hoặc ghi chú bài làm...">${escapeHtml(savedDraft)}</textarea>
           <div style="margin-top:12px;">
             <label for="examEssayImgInput" style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:6px;">Đính kèm ảnh bài làm (tự động nén trước khi lưu/upload):</label>
@@ -888,26 +988,128 @@ function openExamPage(courseId = 1) {
       </div>
 
       <aside class="panel-card">
-        <h3>Phiếu trả lời</h3>
+        <h3>Phiếu trả lời (${escapeHtml(currentEx.label)})</h3>
         <p style="font-size:0.85rem; color:var(--muted); margin:0;">Trạng thái đồng bộ hiện tại: <strong>${state.isOnline ? 'Online' : 'Offline'}</strong></p>
         <div class="exam-q-nav">
           ${questions.map((_, idx) => `<button class="exam-q-chip" data-q="${idx}" type="button">${idx + 1}</button>`).join('')}
         </div>
         <button id="examSyncBtn" class="btn-secondary" type="button" style="width:100%;">Đồng bộ bài làm lên Cloud</button>
+
+        <div class="competency-box">
+          <div style="font-weight:700; margin-bottom:6px;">Năng lực tổng quát sinh viên</div>
+          <div>Hoàn thành: <strong>${comp.completedCount} / 10 bài</strong></div>
+          <div>Ngưỡng chứng chỉ: <strong>${comp.threshold} / 10 bài</strong></div>
+          <div>Điểm TB: <strong>${escapeHtml(comp.avgScore)}</strong></div>
+          <div>Đánh giá: <strong>${escapeHtml(comp.rating)}</strong></div>
+        </div>
       </aside>
     </div>
   `);
 
+  const markExerciseCompleted = (scoreVal = null) => {
+    if (!state.completedExercises) state.completedExercises = {};
+    if (!state.completedExercises[course.id]) state.completedExercises[course.id] = {};
+    const prev = state.completedExercises[course.id][safeExIdx] || {};
+    state.completedExercises[course.id][safeExIdx] = {
+      completedAt: Date.now(),
+      score: typeof scoreVal === 'number' ? scoreVal : prev.score ?? null
+    };
+  };
+
+  let remainingSec = 180;
+  const timerEl = document.getElementById('examTimerDisplay');
+  const formatTime = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+
+  const submitQuizWork = async (isAuto = false) => {
+    if (!isAuto && !requireLoggedIn('nộp bài thi')) return;
+    let correct = 0;
+    let answered = 0;
+    questions.forEach((q, qIdx) => {
+      const sel = document.querySelector(`input[name="examQ_${qIdx}"]:checked`);
+      if (sel) {
+        answered++;
+        if (Number(sel.value) === q.answerIndex) correct++;
+      }
+    });
+    const fb = document.getElementById('examQuizFeedback');
+    if (!isAuto && answered === 0) {
+      fb.textContent = 'Vui lòng chọn ít nhất 1 đáp án.';
+      fb.style.color = '#b45309';
+      return;
+    }
+    const score = Math.round((correct / Math.max(1, questions.length)) * 100) / 10;
+    if (fb) {
+      fb.textContent = `Kết quả: Đúng ${correct}/${questions.length} câu (${score}/10).`;
+      fb.style.color = correct === questions.length ? '#15803d' : '#111827';
+    }
+    if (getRole() !== 'guest') {
+      if (correct > 0 && !course.quizPassed) {
+        course.progress = Math.min(100, course.progress + 10);
+        course.quizPassed = true;
+      }
+      markExerciseCompleted(score);
+      state.pendingAttempts.push({
+        id: crypto.randomUUID ? crypto.randomUUID() : `att-${Date.now()}`,
+        courseId: course.id,
+        courseTitle: `${course.title} (${currentEx.label})`,
+        type: 'Trắc nghiệm',
+        note: `Đúng ${correct}/${questions.length} câu`,
+        score,
+        status: 'pending',
+        client_updated_at: Date.now(),
+        updatedAt: 'Vừa xong'
+      });
+      saveState();
+      renderMetrics();
+      renderCourses();
+      if (state.isOnline) {
+        await syncPending();
+      } else if (!isAuto) {
+        showToast('Đã chấm và lưu tạm (pending) vì đang Offline.');
+      }
+    }
+  };
+
+  examTimerInterval = setInterval(async () => {
+    remainingSec = Math.max(0, remainingSec - 1);
+    if (timerEl) {
+      timerEl.textContent = `⏱ ${formatTime(remainingSec)}`;
+      timerEl.classList.toggle('urgent', remainingSec <= 30);
+    }
+    if (remainingSec === 0) {
+      clearExamTimer();
+      const essayEl = document.getElementById('examEssayInput');
+      if (essayEl && essayEl.value.trim()) {
+        state.drafts[draftKey] = essayEl.value.trim();
+        if (getRole() !== 'guest') markExerciseCompleted();
+        saveState();
+      }
+      await submitQuizWork(true);
+      showToast(`Hết giờ 03:00 cho ${currentEx.label}! Hệ thống đã tự động lưu/nộp bài.`);
+    }
+  }, 1000);
+
   if (!cachedImgSrc && window.MechDriveStorage && typeof window.MechDriveStorage.getDraftImageObjectUrl === 'function') {
-    window.MechDriveStorage.getDraftImageObjectUrl(course.id).then((objUrl) => {
+    window.MechDriveStorage.getDraftImageObjectUrl(draftKey).then((objUrl) => {
       if (!isSafeImageSrc(objUrl)) return;
-      draftImageUrls[course.id] = objUrl;
+      draftImageUrls[draftKey] = objUrl;
       const box = document.getElementById('essayImgPreviewBox');
       if (box) {
         box.innerHTML = `<img src="${escapeHtml(objUrl)}" alt="Ảnh bài làm" style="max-width:240px; border-radius:10px; border:1px solid var(--border);" />`;
       }
     }).catch(() => {});
   }
+
+  subPageView.querySelectorAll('.exercise-tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const essayEl = document.getElementById('examEssayInput');
+      if (essayEl) {
+        state.drafts[draftKey] = essayEl.value.trim();
+        saveState();
+      }
+      openExamPage(course.id, Number(tab.dataset.exIdx));
+    });
+  });
 
   subPageView.querySelectorAll('.exam-q-chip[data-q]').forEach((chip) => {
     chip.addEventListener('click', () => {
@@ -932,56 +1134,13 @@ function openExamPage(courseId = 1) {
   document.getElementById('examCourseSelect').addEventListener('change', (e) => {
     const essayEl = document.getElementById('examEssayInput');
     if (essayEl) {
-      state.drafts[course.id] = essayEl.value.trim();
+      state.drafts[draftKey] = essayEl.value.trim();
       saveState();
     }
-    openExamPage(Number(e.target.value));
+    openExamPage(Number(e.target.value), 0);
   });
 
-  document.getElementById('submitExamQuizBtn').addEventListener('click', async () => {
-    if (!requireLoggedIn('nộp bài thi')) return;
-    let correct = 0;
-    let answered = 0;
-    questions.forEach((q, qIdx) => {
-      const sel = document.querySelector(`input[name="examQ_${qIdx}"]:checked`);
-      if (sel) {
-        answered++;
-        if (Number(sel.value) === q.answerIndex) correct++;
-      }
-    });
-    const fb = document.getElementById('examQuizFeedback');
-    if (answered === 0) {
-      fb.textContent = 'Vui lòng chọn ít nhất 1 đáp án.';
-      fb.style.color = '#b45309';
-      return;
-    }
-    fb.textContent = `Kết quả: Đúng ${correct}/${questions.length} câu.`;
-    fb.style.color = correct === questions.length ? '#15803d' : '#111827';
-    if (correct > 0 && !course.quizPassed) {
-      course.progress = Math.min(100, course.progress + 10);
-      course.quizPassed = true;
-    }
-
-    state.pendingAttempts.push({
-      id: (crypto.randomUUID ? crypto.randomUUID() : `att-${Date.now()}`),
-      courseId: course.id,
-      courseTitle: course.title,
-      type: 'Trắc nghiệm',
-      note: `Đúng ${correct}/${questions.length} câu`,
-      score: Math.round((correct / Math.max(1, questions.length)) * 100) / 10,
-      status: 'pending',
-      client_updated_at: Date.now(),
-      updatedAt: 'Vừa xong'
-    });
-    saveState();
-    renderMetrics();
-    renderCourses();
-    if (state.isOnline) {
-      await syncPending();
-    } else {
-      showToast('Đã chấm và lưu tạm (pending) vì đang Offline.');
-    }
-  });
+  document.getElementById('submitExamQuizBtn').addEventListener('click', () => submitQuizWork(false));
 
   const essayImgInput = document.getElementById('examEssayImgInput');
   if (essayImgInput) {
@@ -992,7 +1151,7 @@ function openExamPage(courseId = 1) {
         const res = await window.MechDriveStorage.compressImageFile(file);
         let imgSrc = '';
         if (res.blob && typeof window.MechDriveStorage.saveDraftImageBlob === 'function') {
-          await window.MechDriveStorage.saveDraftImageBlob(course.id, res.blob);
+          await window.MechDriveStorage.saveDraftImageBlob(draftKey, res.blob);
           imgSrc = URL.createObjectURL(res.blob);
         } else if (res.previewUrl) {
           imgSrc = res.previewUrl;
@@ -1003,7 +1162,7 @@ function openExamPage(courseId = 1) {
           showToast('Định dạng ảnh không hợp lệ.');
           return;
         }
-        draftImageUrls[course.id] = imgSrc;
+        draftImageUrls[draftKey] = imgSrc;
         document.getElementById('essayImgPreviewBox').innerHTML = `
           <img src="${escapeHtml(imgSrc)}" alt="Ảnh bài làm đã nén" style="max-width:240px; border-radius:10px; border:1px solid var(--border); display:block; margin-bottom:4px;" />
           <span style="font-size:0.8rem; color:#15803d;">Đã nén: ${(res.originalBytes / 1024).toFixed(0)} KB → ${(res.compressedBytes / 1024).toFixed(0)} KB</span>
@@ -1017,7 +1176,7 @@ function openExamPage(courseId = 1) {
   document.getElementById('saveExamEssayBtn').addEventListener('click', async () => {
     if (!requireLoggedIn('lưu và gửi bài tự luận')) return;
     const rawText = document.getElementById('examEssayInput').value;
-    const hasImage = isSafeImageSrc(draftImageUrls[course.id]);
+    const hasImage = isSafeImageSrc(draftImageUrls[draftKey]);
     const mod = moderateContent(rawText, {
       maxLength: CONTENT_MODERATION_RULES.maxEssayLength,
       allowEmpty: hasImage
@@ -1027,11 +1186,12 @@ function openExamPage(courseId = 1) {
       return;
     }
     const text = mod.sanitized;
-    state.drafts[course.id] = text;
+    state.drafts[draftKey] = text;
+    markExerciseCompleted();
     state.pendingAttempts.push({
       id: (crypto.randomUUID ? crypto.randomUUID() : `att-${Date.now()}`),
       courseId: course.id,
-      courseTitle: course.title,
+      courseTitle: `${course.title} (${currentEx.label})`,
       type: 'Tự luận',
       note: text || 'Bài làm đính kèm ảnh',
       status: 'pending',
@@ -1051,48 +1211,29 @@ function openExamPage(courseId = 1) {
 }
 
 function computeCertificates() {
-  const attempts = state.pendingAttempts || [];
-  const totalCourses = state.courses.length || 1;
-  const avgProgress = Math.round(state.courses.reduce((s, c) => s + c.progress, 0) / totalCourses);
-  const scored = attempts.filter((a) => typeof a.score === 'number');
-  const avgScore = scored.length
-    ? `${(scored.reduce((s, a) => s + a.score, 0) / scored.length).toFixed(1)}/10`
-    : '—';
   const c1 = state.courses[0] || { id: 1, title: 'Cơ khí Ứng dụng', progress: 0 };
   const c2 = state.courses[1] || { id: 2, title: 'Điện - Tự động', progress: 0 };
   const c3 = state.courses[2] || { id: 3, title: 'Cơ khí động lực', progress: 0 };
-  const c4 = state.courses[3] || { id: 4, title: 'Công nghệ thông tin', progress: 0 };
+
+  const buildCert = (id, name, course) => {
+    const comp = getStudentCompetency(course.id);
+    const earned = comp.completedCount >= 7;
+    return {
+      id,
+      name,
+      courseIds: [course.id],
+      primaryCourseId: course.id,
+      earned,
+      status: earned ? 'Đủ điều kiện nhận chứng chỉ' : `${comp.completedCount}/7 bài`,
+      date: earned ? 'Đạt chuẩn (>= 7 bài)' : `Cần thêm ${Math.max(0, 7 - comp.completedCount)} bài`,
+      score: comp.avgScore
+    };
+  };
+
   return [
-    {
-      id: 'cert-1',
-      name: `Chứng chỉ Nền tảng ${c1.title}`,
-      courseIds: [c1.id],
-      primaryCourseId: c1.id,
-      earned: c1.progress >= 80,
-      status: c1.progress >= 80 ? 'Đã cấp' : `Đang học (${c1.progress}%)`,
-      date: c1.progress >= 80 ? '12/2026' : 'Dự kiến 01/2027',
-      score: avgScore
-    },
-    {
-      id: 'cert-2',
-      name: `Chứng chỉ Thực hành ${c2.title}`,
-      courseIds: [c2.id],
-      primaryCourseId: c2.id,
-      earned: c2.progress >= 80,
-      status: c2.progress >= 80 ? 'Đã cấp' : `Đang học (${c2.progress}%)`,
-      date: 'Dự kiến 01/2027',
-      score: avgScore
-    },
-    {
-      id: 'cert-3',
-      name: `Chứng chỉ Chuyên sâu (${avgProgress}% tổng tiến độ)`,
-      courseIds: [c3.id, c4.id],
-      primaryCourseId: c3.id,
-      earned: c3.progress >= 80 && avgProgress >= 75,
-      status: c3.progress >= 80 && avgProgress >= 75 ? 'Đã cấp' : avgProgress >= 50 ? `Đang học (${avgProgress}%)` : 'Chưa mở khóa',
-      date: avgProgress >= 50 ? 'Dự kiến 02/2027' : 'Cần hoàn thành >= 50% tiến độ',
-      score: avgScore
-    }
+    buildCert('cert-1', `Chứng chỉ Nền tảng ${c1.title}`, c1),
+    buildCert('cert-2', `Chứng chỉ Thực hành ${c2.title}`, c2),
+    buildCert('cert-3', `Chứng chỉ Chuyên sâu ${c3.title}`, c3)
   ];
 }
 
@@ -1695,6 +1836,18 @@ function openProfilePage() {
             <button id="pageLogoutBtn" class="btn-outline-orange" type="button">Đăng xuất (Về Guest)</button>
             ${role === 'admin' ? `<button id="pageOpenAdminBtn" class="btn-secondary" type="button">Mở Quản trị (Admin)</button>` : ''}
           </div>
+        </div>
+
+        <div class="panel-card">
+          <h3>Năng lực tổng quát sinh viên</h3>
+          ${(() => {
+            const comp = getStudentCompetency();
+            return `
+              <p style="margin:0 0 6px;"><strong>Tổng bài đã hoàn thành:</strong> ${comp.completedCount} bài (ngưỡng chứng chỉ: ${comp.threshold} bài/ngành)</p>
+              <p style="margin:0 0 6px;"><strong>Điểm trung bình:</strong> ${escapeHtml(comp.avgScore)}</p>
+              <p style="margin:0;"><strong>Đánh giá năng lực:</strong> ${escapeHtml(comp.rating)}</p>
+            `;
+          })()}
         </div>
 
         <div class="panel-card">
