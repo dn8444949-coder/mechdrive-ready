@@ -324,7 +324,8 @@ function loadState() {
     lastOtp: null,
     pendingAttempts: [],
     courses: INITIAL_COURSES,
-    drafts: {}
+    drafts: {},
+    draftImages: {}
   };
 }
 
@@ -671,17 +672,20 @@ function openCoursePage(courseId) {
   document.getElementById('goExamBtn').addEventListener('click', () => openExamPage(course.id));
   document.getElementById('goExamBtn2').addEventListener('click', () => openExamPage(course.id));
 
-  document.getElementById('downloadCourseBtn').addEventListener('click', () => {
+  document.getElementById('downloadCourseBtn').addEventListener('click', async () => {
     if (!requireLoggedIn('tải gói tài liệu Offline')) return;
     if (!course.downloaded && !state.isOnline) {
       showToast('Đang Offline. Hãy bật mạng để tải tài liệu mới.');
       return;
     }
     course.downloaded = true;
+    if (window.MechDriveStorage) {
+      await window.MechDriveStorage.saveMaterialPackageLocally(course);
+    }
     saveState();
     renderMetrics();
     renderCourses();
-    showToast(`Đã lưu tài liệu "${course.title}" vào bộ nhớ cục bộ.`);
+    showToast(`Đã lưu tài liệu "${course.title}" vào bộ nhớ IndexedDB.`);
     openCoursePage(course.id);
   });
 }
@@ -743,8 +747,19 @@ function openExamPage(courseId = 1) {
         </div>
 
         <div class="panel-card">
-          <h2>Phần 2: Tự luận (Lưu nháp trên máy)</h2>
+          <h2>Phần 2: Tự luận (Lưu nháp &amp; Nén ảnh cục bộ)</h2>
           <textarea id="examEssayInput" class="essay-area" placeholder="Nhập lời giải tự luận hoặc ghi chú bài làm...">${savedDraft}</textarea>
+          <div style="margin-top:12px;">
+            <label for="examEssayImgInput" style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:6px;">Đính kèm ảnh bài làm (tự động nén trước khi lưu/upload):</label>
+            <input id="examEssayImgInput" type="file" accept="image/*" />
+            <div id="essayImgPreviewBox" style="margin-top:10px;">
+              ${
+                state.draftImages && state.draftImages[course.id]
+                  ? `<img src="${state.draftImages[course.id]}" alt="Ảnh bài làm" style="max-width:240px; border-radius:10px; border:1px solid var(--border);" />`
+                  : ''
+              }
+            </div>
+          </div>
           <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
             <button id="saveExamEssayBtn" class="btn-outline-orange" type="button">Lưu nháp / Gửi bài tự luận</button>
           </div>
@@ -788,11 +803,14 @@ function openExamPage(courseId = 1) {
     if (correct > 0) course.progress = Math.min(100, course.progress + 10);
 
     state.pendingAttempts.push({
-      id: `att-${Date.now()}`,
+      id: (crypto.randomUUID ? crypto.randomUUID() : `att-${Date.now()}`),
+      courseId: course.id,
       courseTitle: course.title,
       type: 'Trắc nghiệm',
       note: `Đúng ${correct}/${questions.length} câu`,
+      score: Math.round((correct / Math.max(1, questions.length)) * 100) / 10,
       status: state.isOnline ? 'synced' : 'pending',
+      client_updated_at: Date.now(),
       updatedAt: 'Vừa xong'
     });
     saveState();
@@ -801,16 +819,38 @@ function openExamPage(courseId = 1) {
     showToast(state.isOnline ? 'Đã chấm và đồng bộ kết quả.' : 'Đã chấm và lưu tạm (pending) vì đang Offline.');
   });
 
+  const essayImgInput = document.getElementById('examEssayImgInput');
+  if (essayImgInput) {
+    essayImgInput.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file || !window.MechDriveStorage) return;
+      try {
+        const res = await window.MechDriveStorage.compressImageFile(file);
+        if (!state.draftImages) state.draftImages = {};
+        state.draftImages[course.id] = res.dataUrl;
+        saveState();
+        document.getElementById('essayImgPreviewBox').innerHTML = `
+          <img src="${res.dataUrl}" alt="Ảnh bài làm đã nén" style="max-width:240px; border-radius:10px; border:1px solid var(--border); display:block; margin-bottom:4px;" />
+          <span style="font-size:0.8rem; color:#15803d;">Đã nén: ${(res.originalBytes / 1024).toFixed(0)} KB → ${(res.compressedBytes / 1024).toFixed(0)} KB</span>
+        `;
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+  }
+
   document.getElementById('saveExamEssayBtn').addEventListener('click', () => {
     if (!requireLoggedIn('lưu và gửi bài tự luận')) return;
     const text = document.getElementById('examEssayInput').value.trim();
     state.drafts[course.id] = text;
     state.pendingAttempts.push({
-      id: `att-${Date.now()}`,
+      id: (crypto.randomUUID ? crypto.randomUUID() : `att-${Date.now()}`),
+      courseId: course.id,
       courseTitle: course.title,
       type: 'Tự luận',
-      note: text ? text.slice(0, 48) : 'Bản nháp trống',
+      note: text ? text.slice(0, 48) : 'Bài làm đính kèm ảnh',
       status: state.isOnline ? 'synced' : 'pending',
+      client_updated_at: Date.now(),
       updatedAt: 'Vừa xong'
     });
     saveState();
@@ -1265,7 +1305,7 @@ function openProfilePage() {
 
       <div class="panel-card">
         <h3>Hàng đợi đồng bộ (${pendingCount} pending)</h3>
-        <div class="doc-list">
+        <div class="doc-list" style="margin-bottom:16px;">
           ${state.pendingAttempts
             .slice(-8)
             .reverse()
@@ -1279,6 +1319,20 @@ function openProfilePage() {
             )
             .join('')}
         </div>
+
+        <h3>Hạn mức Free-tier &amp; Kết nối Supabase</h3>
+        <p id="usageReportText" style="font-size:0.84rem; color:var(--muted); margin:0 0 12px;">Đang kiểm tra dung lượng bộ nhớ cục bộ...</p>
+        <form id="supabaseConfigForm">
+          <div class="form-group">
+            <label for="sbUrlInput">Supabase Project URL (tuỳ chọn)</label>
+            <input id="sbUrlInput" class="form-input" type="url" placeholder="https://xyz.supabase.co" />
+          </div>
+          <div class="form-group">
+            <label for="sbKeyInput">Supabase Anon Key (tuỳ chọn)</label>
+            <input id="sbKeyInput" class="form-input" type="password" placeholder="eyJ..." />
+          </div>
+          <button class="btn-secondary" type="submit">Lưu cấu hình Cloud</button>
+        </form>
       </div>
     </div>
   `);
@@ -1316,12 +1370,48 @@ function openProfilePage() {
     showToast('Đã đổi mật khẩu thành công.');
     e.target.reset();
   });
+
+  if (window.MechDriveStorage) {
+    const cfg = window.MechDriveStorage.getSupabaseConfig();
+    const urlEl = document.getElementById('sbUrlInput');
+    const keyEl = document.getElementById('sbKeyInput');
+    if (urlEl) urlEl.value = cfg.url || '';
+    if (keyEl) keyEl.value = cfg.anonKey || '';
+
+    window.MechDriveStorage.getUsageReport().then((rep) => {
+      const txt = document.getElementById('usageReportText');
+      if (txt) {
+        txt.textContent = `Bộ nhớ cục bộ: ${rep.localUsedMB} MB / ${rep.localQuotaMB} MB · Đã cache: ${rep.cachedPackages} gói · Giới hạn đồng bộ: ${rep.cooldownSec}s/lần`;
+      }
+    });
+
+    document.getElementById('supabaseConfigForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      window.MechDriveStorage.saveSupabaseConfig(urlEl.value, keyEl.value);
+      showToast('Đã lưu cấu hình Supabase Cloud.');
+    });
+  }
 }
 
-function syncPending() {
+async function syncPending() {
   if (!requireLoggedIn('đồng bộ dữ liệu lên Cloud')) return;
   if (!state.isOnline) {
     showToast('Không thể đồng bộ khi đang Offline.');
+    return;
+  }
+  if (window.MechDriveStorage) {
+    const res = await window.MechDriveStorage.syncAttemptsOrdered(state.pendingAttempts, state.isOnline);
+    if (!res.ok) {
+      if (res.reason === 'cooldown') {
+        showToast(`Vui lòng đợi ${res.waitSec}s trước lần đồng bộ tiếp theo (chống quá tải hạn mức).`);
+      } else {
+        showToast(`Lỗi đồng bộ: ${res.error || res.reason}`);
+      }
+      return;
+    }
+    saveState();
+    renderMetrics();
+    showToast(res.syncedCount > 0 ? `Đã đồng bộ ${res.syncedCount} bản ghi theo thứ tự thời gian (${res.cloudMode}).` : 'Mọi dữ liệu đã được đồng bộ.');
     return;
   }
   let count = 0;
