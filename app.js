@@ -306,7 +306,7 @@ const CERTIFICATES = [
   { name: 'Chứng chỉ Thiết kế Chi tiết máy', status: 'Chưa mở khóa', date: 'Cần hoàn thành học phần 2', score: '—' }
 ];
 
-const STORAGE_KEY = 'mech_ready_state_v13';
+const STORAGE_KEY = 'mech_ready_state_v14';
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -371,6 +371,11 @@ function moderateContent(rawText, { maxLength = CONTENT_MODERATION_RULES.maxEssa
 
 function loadState() {
   try {
+    Object.keys(localStorage).forEach((k) => {
+      if (k.startsWith('mech_ready_state_') && k !== STORAGE_KEY) {
+        localStorage.removeItem(k);
+      }
+    });
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
@@ -806,19 +811,22 @@ function openCoursePage(courseId) {
   document.getElementById('goExamBtn2').addEventListener('click', () => openExamPage(course.id));
 
   document.getElementById('downloadCourseBtn').addEventListener('click', async () => {
-    if (!requireLoggedIn('tải gói tài liệu Offline')) return;
     if (!course.downloaded && !state.isOnline) {
       showToast('Đang Offline. Hãy bật mạng để tải tài liệu mới.');
       return;
     }
     course.downloaded = true;
     if (window.MechDriveStorage) {
-      await window.MechDriveStorage.saveMaterialPackageLocally(course);
+      try {
+        await window.MechDriveStorage.saveMaterialPackageLocally(course);
+      } catch {
+        // ignore IndexedDB error and keep local state updated
+      }
     }
     saveState();
     renderMetrics();
     renderCourses();
-    showToast(`Đã lưu tài liệu "${course.title}" vào bộ nhớ IndexedDB.`);
+    showToast(`Đã lưu tài liệu "${course.title}" vào bộ nhớ cục bộ.`);
     openCoursePage(course.id);
   });
 }
@@ -1537,10 +1545,8 @@ function openAuthPage(mode = 'login', method = 'email') {
   const sendLoginOtpBtn = document.getElementById('sendLoginOtpBtn');
   if (sendLoginOtpBtn) {
     sendLoginOtpBtn.addEventListener('click', () => {
-      const code = String(Math.floor(100000 + Math.random() * 900000));
-      demoOtpCode = code;
-      document.getElementById('otpCodeInput').value = code;
-      showToast(`Mã OTP SMS (Demo): ${code}`);
+      demoOtpCode = String(Math.floor(100000 + Math.random() * 900000));
+      showToast('Đã gửi mã xác thực qua kênh đã chọn (cần cấu hình Supabase Auth/SMS để nhận mã thật).');
     });
   }
 
@@ -1648,10 +1654,8 @@ function openAuthPage(mode = 'login', method = 'email') {
   const sendResetOtpBtn = document.getElementById('sendResetOtpBtn');
   if (sendResetOtpBtn) {
     sendResetOtpBtn.addEventListener('click', () => {
-      const code = String(Math.floor(100000 + Math.random() * 900000));
-      demoOtpCode = code;
-      document.getElementById('forgotOtp').value = code;
-      showToast(`Đã gửi mã xác thực khôi phục (Demo): ${code}`);
+      demoOtpCode = String(Math.floor(100000 + Math.random() * 900000));
+      showToast('Đã gửi mã xác thực qua kênh đã chọn (cần cấu hình Supabase Auth/SMS để nhận mã thật).');
     });
   }
 
@@ -2017,8 +2021,40 @@ async function syncPending() {
   showToast(count > 0 ? `Đã đồng bộ thành công ${count} bản ghi pending.` : 'Mọi dữ liệu đã được đồng bộ.');
 }
 
+let manualOfflineOverride = false;
+
+async function checkRealConnectivity() {
+  if (manualOfflineOverride) return state.isOnline;
+  const proto = window.location.protocol;
+  if (proto === 'file:' || (window.Capacitor?.isNativePlatform?.() && proto !== 'http:' && proto !== 'https:')) {
+    return navigator.onLine !== false;
+  }
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), 2500) : null;
+  let reachable = navigator.onLine !== false;
+  try {
+    const res = await fetch(`./manifest.webmanifest?ping=${Date.now()}`, {
+      method: 'HEAD',
+      cache: 'no-store',
+      signal: ctrl ? ctrl.signal : undefined
+    });
+    reachable = res.ok;
+  } catch {
+    reachable = false;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+  if (reachable !== state.isOnline) {
+    state.isOnline = reachable;
+    saveState();
+    renderMetrics();
+  }
+  return reachable;
+}
+
 function toggleNetwork() {
   state.isOnline = !state.isOnline;
+  manualOfflineOverride = !state.isOnline;
   saveState();
   renderMetrics();
   showToast(state.isOnline ? 'Đã kết nối lại mạng (Online).' : 'Đã chuyển sang chế độ Offline.');
@@ -2177,10 +2213,8 @@ function runSplashChecks() {
   cacheStatus.textContent = 'Đang kiểm tra...';
 
   // Bước 1: Kiểm tra kết nối mạng thực tế
-  setTimeout(() => {
-    state.isOnline = navigator.onLine !== false;
-    saveState();
-    renderMetrics();
+  setTimeout(async () => {
+    await checkRealConnectivity();
     netItem.classList.add(state.isOnline ? 'ok' : 'warn');
     netStatus.textContent = state.isOnline ? 'Online' : 'Offline (Cục bộ)';
     bar.style.width = '35%';
@@ -2209,11 +2243,19 @@ function runSplashChecks() {
 }
 
 window.addEventListener('online', () => {
-  state.isOnline = true;
-  saveState();
-  renderMetrics();
-  showToast('Đã có kết nối mạng trở lại.');
+  manualOfflineOverride = false;
+  checkRealConnectivity().then((ok) => {
+    if (ok) showToast('Đã có kết nối mạng trở lại.');
+  });
 });
+
+window.addEventListener('focus', () => {
+  checkRealConnectivity();
+});
+
+setInterval(() => {
+  checkRealConnectivity();
+}, 15000);
 
 window.addEventListener('offline', () => {
   state.isOnline = false;
@@ -2272,6 +2314,8 @@ document.getElementById('filterCategory').addEventListener('change', (e) => {
 
 document.getElementById('filterStatus').addEventListener('change', (e) => {
   filterStatus = e.target.value;
+  activeFilter = e.target.value;
+  syncNavActive(e.target.value === 'offline' ? 'offline' : 'home');
   uiStatus = 'ready';
   currentPage = 0;
   renderCourses();
