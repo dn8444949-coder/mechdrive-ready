@@ -2665,6 +2665,13 @@ drawerOverlay.addEventListener('click', closeDrawer);
 toggleNetworkBtn.addEventListener('click', toggleNetwork);
 netStatusChip.addEventListener('click', toggleNetwork);
 document.getElementById('syncNowBtn').addEventListener('click', syncPending);
+const heroCompBtn = document.getElementById('heroCompetencyBtn');
+if (heroCompBtn) {
+  heroCompBtn.addEventListener('click', () => {
+    syncNavActive('competency');
+    openCompetencyExamPage(1);
+  });
+}
 
 document.getElementById('certBtn').addEventListener('click', openCertificatesPage);
 document.getElementById('profileBtn').addEventListener('click', openProfilePage);
@@ -2946,6 +2953,7 @@ document.querySelectorAll('.bottom-tab').forEach((tabBtn) => {
     if (tab === 'certificates') openCertificatesPage();
     else if (tab === 'profile') openProfilePage();
     else if (tab === 'exam') openExamPage(1);
+    else if (tab === 'competency') openCompetencyExamPage(1);
     else if (tab === 'offline') {
       activeFilter = 'offline';
       currentPage = 0;

@@ -62,13 +62,13 @@
     </div>
 
     <nav class="drawer-nav">
+      <button class="nav-item" data-view="competency">Đánh giá năng lực</button>
       <button class="nav-item active" data-view="home">Trang chủ</button>
       <button class="nav-item" data-view="offline">
         Kho tài liệu Offline
         <span id="offlineCountBadge" class="badge-pill">2</span>
       </button>
       <button class="nav-item" data-view="exam">Phòng luyện thi</button>
-      <button class="nav-item" data-view="competency">Đánh giá năng lực</button>
       <button class="nav-item" data-view="certificates">Chứng chỉ của tôi</button>
       <button id="drawerAdminNav" class="nav-item hidden" data-view="admin">Quản trị (Admin)</button>
       <button class="nav-item" data-view="profile">
@@ -104,10 +104,10 @@
         </a>
 
         <nav class="top-nav" aria-label="Điều hướng chính">
+          <button class="top-nav-link" data-nav="competency" type="button">Đánh giá năng lực</button>
           <button class="top-nav-link active" data-nav="home" type="button">Khóa học</button>
           <button class="top-nav-link" data-nav="offline" type="button">Tài liệu Offline</button>
           <button class="top-nav-link" data-nav="exam" type="button">Phòng luyện thi</button>
-          <button class="top-nav-link" data-nav="competency" type="button">Đánh giá năng lực</button>
         </nav>
       </div>
 
@@ -152,7 +152,8 @@
           </p>
 
           <div class="info-actions">
-            <button id="syncNowBtn" class="btn-solid-orange" type="button">Đồng bộ dữ liệu (<span id="metricPendingInline">1 pending</span>)</button>
+            <button id="heroCompetencyBtn" class="btn-solid-orange" type="button">Đánh giá năng lực (Sơ đồ lục giác)</button>
+            <button id="syncNowBtn" class="btn-outline-orange" type="button">Đồng bộ dữ liệu (<span id="metricPendingInline">0 pending</span>)</button>
             <span class="info-stat-text">Đã tải <strong id="metricDownloaded">2/11 gói</strong> · Tiến độ trung bình <strong id="metricProgress">45%</strong></span>
           </div>
         </div>
@@ -240,11 +241,11 @@
 
   <!-- Bottom Tab Bar (Mobile Navigation) -->
   <nav class="mobile-bottom-bar" aria-label="Thanh điều hướng di động">
+    <button class="bottom-tab" data-tab="competency" type="button">
+      <span>Năng lực</span>
+    </button>
     <button class="bottom-tab active" data-tab="home" type="button">
       <span>Trang chủ</span>
-    </button>
-    <button class="bottom-tab" data-tab="offline" type="button">
-      <span>Offline</span>
     </button>
     <button class="bottom-tab" data-tab="exam" type="button">
       <span>Luyện thi</span>
