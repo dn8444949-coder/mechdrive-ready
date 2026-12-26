@@ -1653,7 +1653,7 @@ function renderHexagonRadarSvg(targets, currents) {
   const currentPts = COMPETENCY_DIMENSIONS.map((dim, i) => getPoint(i, currents[dim.key] || 0).map((v) => v.toFixed(1)).join(',')).join(' ');
 
   return `
-    <svg viewBox="0 0 ${size} ${size}" width="100%" style="max-width:340px; height:auto;" role="img" aria-label="Sơ đồ lục giác đánh giá năng lực">
+    <svg viewBox="-70 -10 ${size + 140} ${size + 20}" width="100%" style="max-width:440px; height:auto;" role="img" aria-label="Sơ đồ lục giác đánh giá năng lực">
       ${gridPolygons}
       ${axes}
       <polygon points="${targetPts}" fill="rgba(24, 39, 62, 0.08)" stroke="#18273e" stroke-width="2" stroke-dasharray="5,4" />
