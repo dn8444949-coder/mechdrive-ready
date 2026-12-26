@@ -18,7 +18,9 @@ const INITIAL_COURSES = [
       { title: 'Tài liệu Lập trình máy phay MCT', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/tai-lieu-lap-trinh-may-phay-mct-d030075f4a5e484.html' },
       { title: 'Tài liệu 68 Tuyệt chiêu luyện AutoCAD', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/tai-lieu-68-tuyet-chieu-luyen-autocad-d04d58d829cad44.html' },
       { title: 'Cẩm nang Gia công kim loại Việt Nam', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/cam-nang-gia-cong-kim-loai-viet-nam-d0cf6a8222e8274.html' },
-      { title: 'Bài giảng Cơ học máy: Chương 5 - TS. Phan Tấn Tùng', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/bai-giang-co-hoc-may-chuong-5-ts-phan-tan-tung-d0c785289225514.html' }
+      { title: 'Bài giảng Cơ học máy: Chương 5 - TS. Phan Tấn Tùng', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/bai-giang-co-hoc-may-chuong-5-ts-phan-tan-tung-d0c785289225514.html' },
+      { title: 'Thiết kế khuôn hai tấm đúc sản phẩm nhựa MD1-2025', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/thiet-ke-khuon-hai-tam-de-duc-san-pham-nhua-ma-so-md1-2025-00e5cb3b7e.html' },
+      { title: 'Danh mục sách mới tại Kho mượn tầng 1 năm 2024', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/danh-muc-sach-moi-dua-vao-su-dung-tai-kho-muon-tang-1-nam-2024-90fbd856a5.html' }
     ],
     quiz: [
       {
@@ -49,7 +51,9 @@ const INITIAL_COURSES = [
     refs: [
       { title: 'Tài liệu học tập môn Điện tử Công suất', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/tai-lieu-hoc-tap-mon-dien-tu-cong-suat-d08efe881bdefa4.html' },
       { title: 'Bài giảng Kỹ thuật điện tử (Phần 1: Kỹ thuật tương tự)', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/bai-giang-ky-thuat-dien-tu-phan-1-ky-thuat-tuong-tu-d0de9ca1b94e554.html' },
-      { title: 'Bài giảng Kỹ thuật điện tử (Phần xung số)', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/bai-giang-ky-thuat-dien-tu-phan-xung-so-d0322aa4c92ead4.html' }
+      { title: 'Bài giảng Kỹ thuật điện tử (Phần xung số)', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/bai-giang-ky-thuat-dien-tu-phan-xung-so-d0322aa4c92ead4.html' },
+      { title: 'Nghiên cứu, thiết kế, chế tạo Robot 1 - Robocon Việt Nam 2025', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/nghien-cuu-thiet-ke-che-tao-robot-1-tham-gia-cuoc-thi-sang-tao-robocon-viet-nam-2025-0fc5929172.html' },
+      { title: 'Hệ thống tự động lồng túi xốp bọc trái cây - Meca 2025', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/he-thong-tu-dong-long-tui-xop-boc-trai-cay-cuoc-thi-mitsubishi-electric-cup-meca-2025-077d7d4874.html' }
     ],
     quiz: [
       {
@@ -101,7 +105,8 @@ const INITIAL_COURSES = [
     refs: [
       { title: 'Trắc nghiệm Ứng dụng CNTT cơ bản – Module 02', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/trac-nghiem-ung-dung-cong-nghe-thong-tin-co-ban-module-02-su-dung-may-tinh-co-ban-d0bf50b370f3ae4.html' },
       { title: 'Tài liệu hướng dẫn Khóa học kỹ năng số cơ bản', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/tai-lieu-huong-dan-khoa-hoc-ky-nang-so-co-ban-d052111d40e3c04.html' },
-      { title: 'Tài liệu Tư duy cần có khi xây kênh', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/tai-lieu-tu-duy-can-co-khi-xay-kenh-d0105e0d009f524.html' }
+      { title: 'Tài liệu Tư duy cần có khi xây kênh', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/tai-lieu-tu-duy-can-co-khi-xay-kenh-d0105e0d009f524.html' },
+      { title: 'Thiết kế video quảng bá, giới thiệu khoa CNTT 2025', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/thiet-ke-video-quang-ba-gioi-thieu-khoa-cong-nghe-thong-tin-2025-173e46eb85.html' }
     ],
     quiz: [
       {
@@ -292,82 +297,6 @@ const INITIAL_COURSES = [
         answerIndex: 0
       }
     ]
-  },
-  {
-    id: 12,
-    title: 'Thiết kế Đồ họa & Mỹ thuật',
-    desc: 'Nguyên lý thị giác, Nghệ thuật chữ (Typography), Thiết kế nhận diện thương hiệu và Adobe Illustrator/Photoshop.',
-    instructor: 'Khoa Nghệ thuật & Thiết kế',
-    category: 'Nghệ thuật & Thiết kế',
-    level: 'Chuyên ngành',
-    coverTheme: 'cover-orange',
-    updatedYear: '2026',
-    progress: 40,
-    downloaded: false,
-    version: '128 tài liệu',
-    fileSize: '5.4 MB',
-    categoryUrl: 'https://thuvienso.hyute.edu.vn/nghe-thuat-thiet-ke/',
-    refs: [
-      { title: 'Đề cương chi tiết học phần Nguyên lý Thị giác & Bố cục (2025-2026)', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/de-cuong-nguyen-ly-thi-giac-bo-cuc-hyute-2026.html' },
-      { title: 'Giáo trình Nghệ thuật Chữ (Typography) & Nhận diện Thương hiệu', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/giao-trinh-typography-nhan-dien-thuong-hieu.html' },
-      { title: 'Tài liệu thực hành Thiết kế Vector với Adobe Illustrator', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/thuc-hanh-thiet-ke-vector-adobe-illustrator.html' },
-      { title: 'Ngân hàng câu hỏi ôn tập Lịch sử Mỹ thuật Ứng dụng', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/ngan-hang-cau-hoi-lich-su-my-thuat-ung-dung.html' }
-    ],
-    quiz: [
-      {
-        question: 'Hệ màu chuẩn thường dùng cho thiết kế in ấn (tờ rơi, bao bì, tạp chí) là:',
-        options: ['RGB', 'CMYK', 'HSB', 'HEX'],
-        answerIndex: 1
-      },
-      {
-        question: 'Trong Typography, khoảng cách điều chỉnh giữa hai ký tự riêng lẻ để cân đối thị giác được gọi là:',
-        options: ['Leading', 'Tracking', 'Kerning', 'Baseline'],
-        answerIndex: 2
-      },
-      {
-        question: 'Nguyên tắc "Tỷ lệ vàng" (Golden Ratio) trong bố cục đồ họa có giá trị xấp xỉ:',
-        options: ['1 : 1.414', '1 : 1.618', '1 : 2.236', '1 : 3.141'],
-        answerIndex: 1
-      }
-    ]
-  },
-  {
-    id: 13,
-    title: 'Thiết kế Công nghiệp & Sản phẩm',
-    desc: 'Phác thảo tạo dáng công nghiệp, Nhân trắc học (Ergonomics), Dựng hình 3D Rhino/SolidWorks và Vật liệu bền vững.',
-    instructor: 'Khoa Nghệ thuật & Thiết kế',
-    category: 'Nghệ thuật & Thiết kế',
-    level: 'Chuyên ngành',
-    coverTheme: 'cover-teal',
-    updatedYear: '2026',
-    progress: 25,
-    downloaded: false,
-    version: '96 tài liệu',
-    fileSize: '6.1 MB',
-    categoryUrl: 'https://thuvienso.hyute.edu.vn/thiet-ke-cong-nghiep/',
-    refs: [
-      { title: 'Đề cương học phần Thiết kế Tạo dáng Công nghiệp (2025-2026)', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/de-cuong-thiet-ke-tao-dang-cong-nghiep-2026.html' },
-      { title: 'Giáo trình Nhân trắc học & Công thái học trong Thiết kế Sản phẩm', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/giao-trinh-nhan-trac-hoc-cong-thai-hoc-san-pham.html' },
-      { title: 'Tài liệu Dựng hình 3D Sản phẩm với Rhinoceros & KeyShot', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/dung-hinh-3d-san-pham-rhinoceros-keyshot.html' },
-      { title: 'Hướng dẫn Đồ án Thiết kế Bao bì & Vật liệu Bền vững', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/huong-dan-do-an-thiet-ke-bao-bi-vat-lieu-ben-vung.html' }
-    ],
-    quiz: [
-      {
-        question: 'Công thái học (Ergonomics) trong thiết kế sản phẩm tập trung vào yếu tố nào?',
-        options: [
-          'Tối ưu hóa sự phù hợp giữa sản phẩm với kích thước và thao tác của con người',
-          'Giảm tối đa chi phí quảng cáo thương hiệu',
-          'Chỉ sử dụng vật liệu kim loại nặng',
-          'Tăng độ phức tạp của bao bì sản phẩm'
-        ],
-        answerIndex: 0
-      },
-      {
-        question: 'Trong quy trình thiết kế sản phẩm công nghiệp, bước tạo mẫu nhanh (Rapid Prototyping) thường sử dụng công nghệ nào?',
-        options: ['In lụa thủ công', 'In 3D (FDM / SLA)', 'Khắc gỗ truyền thống', 'Nhuộm nhúng nhiệt'],
-        answerIndex: 1
-      }
-    ]
   }
 ];
 
@@ -377,7 +306,7 @@ const CERTIFICATES = [
   { name: 'Chứng chỉ Thiết kế Chi tiết máy', status: 'Chưa mở khóa', date: 'Cần hoàn thành học phần 2', score: '—' }
 ];
 
-const STORAGE_KEY = 'mech_ready_state_v9';
+const STORAGE_KEY = 'mech_ready_state_v11';
 
 function escapeHtml(str) {
   return String(str ?? '')
