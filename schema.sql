@@ -44,7 +44,7 @@ create table if not exists public.questions (
 -- 4. Bảng attempts (kèm sync_status & client_updated_at để đồng bộ theo thứ tự thời gian, tránh ghi đè mù)
 create table if not exists public.attempts (
   id uuid primary key,
-  user_id uuid references public.users(id) on delete cascade,
+  user_id uuid not null references public.users(id) on delete cascade,
   course_id int not null,
   question_id uuid references public.questions(id) on delete set null,
   type text not null check (type in ('mcq', 'essay')),
@@ -66,7 +66,11 @@ alter table public.materials enable row level security;
 alter table public.questions enable row level security;
 alter table public.attempts enable row level security;
 
--- Chính sách cơ bản: mọi người đọc tài liệu/câu hỏi công khai; user chỉ sửa attempt của mình
+-- Chính sách cơ bản: mọi người đọc tài liệu/câu hỏi công khai; user chỉ đọc/sửa hồ sơ và attempt của mình
+create policy "Users select own profile" on public.users
+  for select using (auth.uid() = id);
+create policy "Users update own profile" on public.users
+  for update using (auth.uid() = id) with check (auth.uid() = id);
 create policy "Public read materials" on public.materials for select using (true);
 create policy "Public read questions" on public.questions for select using (true);
 create policy "Users manage own attempts" on public.attempts

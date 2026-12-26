@@ -292,6 +292,82 @@ const INITIAL_COURSES = [
         answerIndex: 0
       }
     ]
+  },
+  {
+    id: 12,
+    title: 'Thiết kế Đồ họa & Mỹ thuật',
+    desc: 'Nguyên lý thị giác, Nghệ thuật chữ (Typography), Thiết kế nhận diện thương hiệu và Adobe Illustrator/Photoshop.',
+    instructor: 'Khoa Nghệ thuật & Thiết kế',
+    category: 'Nghệ thuật & Thiết kế',
+    level: 'Chuyên ngành',
+    coverTheme: 'cover-orange',
+    updatedYear: '2026',
+    progress: 40,
+    downloaded: false,
+    version: '128 tài liệu',
+    fileSize: '5.4 MB',
+    categoryUrl: 'https://thuvienso.hyute.edu.vn/nghe-thuat-thiet-ke/',
+    refs: [
+      { title: 'Đề cương chi tiết học phần Nguyên lý Thị giác & Bố cục (2025-2026)', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/de-cuong-nguyen-ly-thi-giac-bo-cuc-hyute-2026.html' },
+      { title: 'Giáo trình Nghệ thuật Chữ (Typography) & Nhận diện Thương hiệu', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/giao-trinh-typography-nhan-dien-thuong-hieu.html' },
+      { title: 'Tài liệu thực hành Thiết kế Vector với Adobe Illustrator', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/thuc-hanh-thiet-ke-vector-adobe-illustrator.html' },
+      { title: 'Ngân hàng câu hỏi ôn tập Lịch sử Mỹ thuật Ứng dụng', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/ngan-hang-cau-hoi-lich-su-my-thuat-ung-dung.html' }
+    ],
+    quiz: [
+      {
+        question: 'Hệ màu chuẩn thường dùng cho thiết kế in ấn (tờ rơi, bao bì, tạp chí) là:',
+        options: ['RGB', 'CMYK', 'HSB', 'HEX'],
+        answerIndex: 1
+      },
+      {
+        question: 'Trong Typography, khoảng cách điều chỉnh giữa hai ký tự riêng lẻ để cân đối thị giác được gọi là:',
+        options: ['Leading', 'Tracking', 'Kerning', 'Baseline'],
+        answerIndex: 2
+      },
+      {
+        question: 'Nguyên tắc "Tỷ lệ vàng" (Golden Ratio) trong bố cục đồ họa có giá trị xấp xỉ:',
+        options: ['1 : 1.414', '1 : 1.618', '1 : 2.236', '1 : 3.141'],
+        answerIndex: 1
+      }
+    ]
+  },
+  {
+    id: 13,
+    title: 'Thiết kế Công nghiệp & Sản phẩm',
+    desc: 'Phác thảo tạo dáng công nghiệp, Nhân trắc học (Ergonomics), Dựng hình 3D Rhino/SolidWorks và Vật liệu bền vững.',
+    instructor: 'Khoa Nghệ thuật & Thiết kế',
+    category: 'Nghệ thuật & Thiết kế',
+    level: 'Chuyên ngành',
+    coverTheme: 'cover-teal',
+    updatedYear: '2026',
+    progress: 25,
+    downloaded: false,
+    version: '96 tài liệu',
+    fileSize: '6.1 MB',
+    categoryUrl: 'https://thuvienso.hyute.edu.vn/thiet-ke-cong-nghiep/',
+    refs: [
+      { title: 'Đề cương học phần Thiết kế Tạo dáng Công nghiệp (2025-2026)', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/de-cuong-thiet-ke-tao-dang-cong-nghiep-2026.html' },
+      { title: 'Giáo trình Nhân trắc học & Công thái học trong Thiết kế Sản phẩm', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/giao-trinh-nhan-trac-hoc-cong-thai-hoc-san-pham.html' },
+      { title: 'Tài liệu Dựng hình 3D Sản phẩm với Rhinoceros & KeyShot', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/dung-hinh-3d-san-pham-rhinoceros-keyshot.html' },
+      { title: 'Hướng dẫn Đồ án Thiết kế Bao bì & Vật liệu Bền vững', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/huong-dan-do-an-thiet-ke-bao-bi-vat-lieu-ben-vung.html' }
+    ],
+    quiz: [
+      {
+        question: 'Công thái học (Ergonomics) trong thiết kế sản phẩm tập trung vào yếu tố nào?',
+        options: [
+          'Tối ưu hóa sự phù hợp giữa sản phẩm với kích thước và thao tác của con người',
+          'Giảm tối đa chi phí quảng cáo thương hiệu',
+          'Chỉ sử dụng vật liệu kim loại nặng',
+          'Tăng độ phức tạp của bao bì sản phẩm'
+        ],
+        answerIndex: 0
+      },
+      {
+        question: 'Trong quy trình thiết kế sản phẩm công nghiệp, bước tạo mẫu nhanh (Rapid Prototyping) thường sử dụng công nghệ nào?',
+        options: ['In lụa thủ công', 'In 3D (FDM / SLA)', 'Khắc gỗ truyền thống', 'Nhuộm nhúng nhiệt'],
+        answerIndex: 1
+      }
+    ]
   }
 ];
 
@@ -301,7 +377,61 @@ const CERTIFICATES = [
   { name: 'Chứng chỉ Thiết kế Chi tiết máy', status: 'Chưa mở khóa', date: 'Cần hoàn thành học phần 2', score: '—' }
 ];
 
-const STORAGE_KEY = 'mech_ready_state_v8';
+const STORAGE_KEY = 'mech_ready_state_v9';
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function safeUrl(url) {
+  if (!url) return '';
+  try {
+    const parsed = new URL(String(url), window.location.origin);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : '';
+  } catch {
+    return '';
+  }
+}
+
+const CONTENT_MODERATION_RULES = {
+  maxTitleLength: 120,
+  maxDescLength: 300,
+  maxEssayLength: 2000,
+  blockedPatterns: [
+    /<\s*script\b/i,
+    /javascript\s*:/i,
+    /\bon(error|load|click|mouseover)\s*=/i,
+    /<\s*(iframe|object|embed)\b/i
+  ],
+  bannedKeywords: ['spam', 'scam', 'casino', 'cá độ', 'hack điểm', 'mua bán bằng']
+};
+
+/**
+ * Kiểm duyệt nội dung đầu vào (tên học phần, mô tả, bài tự luận) theo quy tắc an toàn và chuẩn mực học thuật.
+ */
+function moderateContent(rawText, { maxLength = CONTENT_MODERATION_RULES.maxEssayLength, allowEmpty = false } = {}) {
+  const text = String(rawText || '').trim();
+  if (!allowEmpty && !text) {
+    return { ok: false, reason: 'Nội dung không được để trống.', sanitized: '' };
+  }
+  if (text.length > maxLength) {
+    return { ok: false, reason: `Nội dung vượt quá giới hạn ${maxLength} ký tự.`, sanitized: text };
+  }
+  if (CONTENT_MODERATION_RULES.blockedPatterns.some((re) => re.test(text))) {
+    return { ok: false, reason: 'Nội dung chứa thẻ hoặc mã thực thi không được phép.', sanitized: text };
+  }
+  const lower = text.toLowerCase();
+  const matchedKeyword = CONTENT_MODERATION_RULES.bannedKeywords.find((kw) => lower.includes(kw));
+  if (matchedKeyword) {
+    return { ok: false, reason: `Nội dung vi phạm quy tắc kiểm duyệt học thuật ("${matchedKeyword}").`, sanitized: text };
+  }
+  return { ok: true, sanitized: text };
+}
 
 function loadState() {
   try {
@@ -559,28 +689,28 @@ function renderCourses() {
     cardsTrack.innerHTML = pageItems
       .map(
         (course) => `
-      <article class="course-card" data-course-id="${course.id}" tabindex="0" role="button" aria-label="Mở ${course.title}">
-        <div class="card-cover ${course.coverTheme}">
+      <article class="course-card" data-course-id="${course.id}" tabindex="0" role="button" aria-label="Mở ${escapeHtml(course.title)}">
+        <div class="card-cover ${escapeHtml(course.coverTheme)}">
           <div class="cover-top-badges">
             <span class="cover-badge-status ${course.downloaded ? 'saved' : ''}">
-              ${course.downloaded ? 'Đã tải Offline' : course.version}
+              ${course.downloaded ? 'Đã tải Offline' : escapeHtml(course.version)}
             </span>
           </div>
 
           <div class="cover-center-box">
-            <div class="cover-course-num">Ngành ${course.id}</div>
-            <div class="cover-course-title">${course.title}</div>
+            <div class="cover-course-num">Ngành ${escapeHtml(course.id)}</div>
+            <div class="cover-course-title">${escapeHtml(course.title)}</div>
           </div>
 
-          <span class="cover-bottom-pill">${course.instructor}</span>
+          <span class="cover-bottom-pill">${escapeHtml(course.instructor)}</span>
         </div>
 
         <div class="card-body">
-          <p class="card-desc">${course.desc}</p>
+          <p class="card-desc">${escapeHtml(course.desc)}</p>
           <div class="card-tags">
-            <span class="tag-pill tag-pink">${course.category}</span>
-            <span class="tag-pill tag-amber">${course.level}</span>
-            <span class="tag-pill tag-gray">${course.progress}%</span>
+            <span class="tag-pill tag-pink">${escapeHtml(course.category)}</span>
+            <span class="tag-pill tag-amber">${escapeHtml(course.level)}</span>
+            <span class="tag-pill tag-gray">${escapeHtml(course.progress)}%</span>
           </div>
         </div>
       </article>
@@ -624,8 +754,8 @@ function openCoursePage(courseId) {
       <div style="display:flex; gap:10px; flex-wrap:wrap;">
         <button id="goExamBtn" class="btn-solid-orange" type="button">Vào phòng thi môn này</button>
         ${
-          course.categoryUrl
-            ? `<a href="${course.categoryUrl}" target="_blank" rel="noopener" class="btn-secondary">Mở trên Thư viện số HYUTE</a>`
+          safeUrl(course.categoryUrl)
+            ? `<a href="${escapeHtml(safeUrl(course.categoryUrl))}" target="_blank" rel="noopener" class="btn-secondary">Mở trên Thư viện số HYUTE</a>`
             : ''
         }
       </div>
@@ -633,8 +763,8 @@ function openCoursePage(courseId) {
 
     <div class="page-header-box">
       <div>
-        <h1>${course.title}</h1>
-        <p>${course.instructor} · ${course.version} · Dung lượng gói Offline: ${course.fileSize}</p>
+        <h1>${escapeHtml(course.title)}</h1>
+        <p>${escapeHtml(course.instructor)} · ${escapeHtml(course.version)} · Dung lượng gói Offline: ${escapeHtml(course.fileSize)}</p>
       </div>
       <button id="downloadCourseBtn" class="btn-outline-orange" type="button">
         ${course.downloaded ? 'Đã lưu trong máy (Offline)' : 'Tải gói về máy (Offline)'}
@@ -647,12 +777,19 @@ function openCoursePage(courseId) {
         <ul class="doc-list">
           ${(course.refs || [])
             .map(
-              (r) => `
+              (r) => {
+                const href = safeUrl(r.url);
+                return `
             <li class="doc-item">
-              <a href="${r.url}" target="_blank" rel="noopener">${r.title}</a>
-              <a href="${r.url}" target="_blank" rel="noopener" class="btn-secondary" style="height:34px; padding:0 12px; font-size:0.82rem;">Mở</a>
+              ${
+                href
+                  ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener">${escapeHtml(r.title)}</a>
+              <a href="${escapeHtml(href)}" target="_blank" rel="noopener" class="btn-secondary" style="height:34px; padding:0 12px; font-size:0.82rem;">Mở</a>`
+                  : `<span>${escapeHtml(r.title)}</span>`
+              }
             </li>
-          `
+          `;
+              }
             )
             .join('')}
         </ul>
@@ -660,7 +797,7 @@ function openCoursePage(courseId) {
 
       <div class="panel-card">
         <h3>Thông tin học phần</h3>
-        <p style="color:var(--muted); line-height:1.6; margin:0 0 14px;">${course.desc}</p>
+        <p style="color:var(--muted); line-height:1.6; margin:0 0 14px;">${escapeHtml(course.desc)}</p>
         <p style="margin:0 0 8px;"><strong>Tiến độ hiện tại:</strong> ${course.progress}%</p>
         <p style="margin:0 0 16px;"><strong>Trạng thái lưu trữ:</strong> ${course.downloaded ? 'Đã tải về bộ nhớ máy' : 'Chưa tải về máy'}</p>
         <button id="goExamBtn2" class="btn-solid-orange" type="button" style="width:100%;">Làm bài trắc nghiệm &amp; tự luận</button>
@@ -709,7 +846,7 @@ function openExamPage(courseId = 1) {
 
     <div class="page-header-box">
       <div>
-        <h1>Phòng luyện thi: ${course.title}</h1>
+        <h1>Phòng luyện thi: ${escapeHtml(course.title)}</h1>
         <p>Trắc nghiệm tự chấm điểm · Tự luận lưu nháp cục bộ khi mất mạng (${state.isOnline ? 'Online' : 'Offline'})</p>
       </div>
       <span class="cover-badge-status ${course.downloaded ? 'saved' : ''}" style="border:1px solid var(--border);">
@@ -748,7 +885,7 @@ function openExamPage(courseId = 1) {
 
         <div class="panel-card">
           <h2>Phần 2: Tự luận (Lưu nháp &amp; Nén ảnh cục bộ)</h2>
-          <textarea id="examEssayInput" class="essay-area" placeholder="Nhập lời giải tự luận hoặc ghi chú bài làm...">${savedDraft}</textarea>
+          <textarea id="examEssayInput" class="essay-area" placeholder="Nhập lời giải tự luận hoặc ghi chú bài làm...">${escapeHtml(savedDraft)}</textarea>
           <div style="margin-top:12px;">
             <label for="examEssayImgInput" style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:6px;">Đính kèm ảnh bài làm (tự động nén trước khi lưu/upload):</label>
             <input id="examEssayImgInput" type="file" accept="image/*" />
@@ -841,7 +978,17 @@ function openExamPage(courseId = 1) {
 
   document.getElementById('saveExamEssayBtn').addEventListener('click', () => {
     if (!requireLoggedIn('lưu và gửi bài tự luận')) return;
-    const text = document.getElementById('examEssayInput').value.trim();
+    const rawText = document.getElementById('examEssayInput').value;
+    const hasImage = Boolean(state.draftImages && state.draftImages[course.id]);
+    const mod = moderateContent(rawText, {
+      maxLength: CONTENT_MODERATION_RULES.maxEssayLength,
+      allowEmpty: hasImage
+    });
+    if (!mod.ok) {
+      showToast(mod.reason);
+      return;
+    }
+    const text = mod.sanitized;
     state.drafts[course.id] = text;
     state.pendingAttempts.push({
       id: (crypto.randomUUID ? crypto.randomUUID() : `att-${Date.now()}`),
@@ -992,7 +1139,6 @@ function openAuthPage(mode = 'login', method = 'email') {
             <label for="regRole">Vai trò (RBAC)</label>
             <select id="regRole" class="form-input">
               <option value="user">User (Người dùng thường)</option>
-              <option value="admin">Admin / Moderator</option>
             </select>
           </div>
           <button class="btn-solid-orange" type="submit" style="width:100%;">Tạo tài khoản &amp; Đăng nhập</button>
@@ -1122,7 +1268,7 @@ function openAuthPage(mode = 'login', method = 'email') {
       const name = document.getElementById('regName').value.trim();
       const identifier = document.getElementById('regIdentifier').value.trim();
       const password = document.getElementById('regPassword').value;
-      const role = document.getElementById('regRole').value;
+      const role = 'user';
       if (!state.accounts) state.accounts = [];
       state.accounts.push({ identifier, password, name, role, studentId: `SV-${Math.floor(1000 + Math.random() * 9000)}` });
       state.user = { loggedIn: true, role, name, identifier, studentId: state.accounts[state.accounts.length - 1].studentId, provider: 'email' };
@@ -1196,6 +1342,9 @@ function openAdminPage() {
             <label for="adminCourseDesc">Mô tả ngắn</label>
             <input id="adminCourseDesc" class="form-input" type="text" placeholder="Đề cương PDF & câu hỏi trắc nghiệm..." required />
           </div>
+          <p style="font-size:0.8rem; color:var(--muted); margin:0 0 12px;">
+            Kiểm duyệt tự động: chặn thẻ HTML/script, giới hạn ${CONTENT_MODERATION_RULES.maxTitleLength}/${CONTENT_MODERATION_RULES.maxDescLength} ký tự và lọc từ khóa vi phạm.
+          </p>
           <button class="btn-solid-orange" type="submit">Thêm vào danh sách</button>
         </form>
       </div>
@@ -1209,8 +1358,8 @@ function openAdminPage() {
             .map(
               (a) => `
             <div class="doc-item">
-              <span style="font-size:0.85rem;"><strong>${a.courseTitle}</strong> · ${a.type}</span>
-              <span style="font-size:0.82rem; font-weight:700;">${a.status}</span>
+              <span style="font-size:0.85rem;"><strong>${escapeHtml(a.courseTitle)}</strong> · ${escapeHtml(a.type)}</span>
+              <span style="font-size:0.82rem; font-weight:700;">${escapeHtml(a.status)}</span>
             </div>
           `
             )
@@ -1223,8 +1372,22 @@ function openAdminPage() {
   document.getElementById('backHomeAdminBtn').addEventListener('click', showHome);
   document.getElementById('adminAddCourseForm').addEventListener('submit', (e) => {
     e.preventDefault();
-    const title = document.getElementById('adminCourseTitle').value.trim();
-    const desc = document.getElementById('adminCourseDesc').value.trim();
+    const titleMod = moderateContent(document.getElementById('adminCourseTitle').value, {
+      maxLength: CONTENT_MODERATION_RULES.maxTitleLength
+    });
+    if (!titleMod.ok) {
+      showToast(`Tên học phần: ${titleMod.reason}`);
+      return;
+    }
+    const descMod = moderateContent(document.getElementById('adminCourseDesc').value, {
+      maxLength: CONTENT_MODERATION_RULES.maxDescLength
+    });
+    if (!descMod.ok) {
+      showToast(`Mô tả học phần: ${descMod.reason}`);
+      return;
+    }
+    const title = titleMod.sanitized;
+    const desc = descMod.sanitized;
     state.courses.unshift({
       id: state.courses.length + 1,
       title,
@@ -1277,9 +1440,9 @@ function openProfilePage() {
       <div style="display:flex; flex-direction:column; gap:18px;">
         <div class="panel-card">
           <h3>Tài khoản học viên</h3>
-          <p style="margin:0 0 8px;"><strong>Vai trò (RBAC):</strong> ${getRoleLabel(role)}</p>
-          <p style="margin:0 0 8px;"><strong>Họ tên:</strong> ${state.user.name}</p>
-          <p style="margin:0 0 8px;"><strong>Tài khoản:</strong> ${state.user.identifier || state.user.studentId}</p>
+          <p style="margin:0 0 8px;"><strong>Vai trò (RBAC):</strong> ${escapeHtml(getRoleLabel(role))}</p>
+          <p style="margin:0 0 8px;"><strong>Họ tên:</strong> ${escapeHtml(state.user.name)}</p>
+          <p style="margin:0 0 8px;"><strong>Tài khoản:</strong> ${escapeHtml(state.user.identifier || state.user.studentId)}</p>
           <p style="margin:0 0 14px;"><strong>Kết nối hiện tại:</strong> ${state.isOnline ? 'Online' : 'Offline'}</p>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
             <button id="pageLogoutBtn" class="btn-outline-orange" type="button">Đăng xuất (Về Guest)</button>
@@ -1312,8 +1475,8 @@ function openProfilePage() {
             .map(
               (a) => `
             <div class="doc-item">
-              <span style="font-size:0.86rem;"><strong>${a.courseTitle}</strong> · ${a.type} (${a.note})</span>
-              <span style="color:${a.status === 'synced' ? '#15803d' : '#b45309'}; font-weight:700; font-size:0.84rem;">${a.status}</span>
+              <span style="font-size:0.86rem;"><strong>${escapeHtml(a.courseTitle)}</strong> · ${escapeHtml(a.type)} (${escapeHtml(a.note)})</span>
+              <span style="color:${a.status === 'synced' ? '#15803d' : '#b45309'}; font-weight:700; font-size:0.84rem;">${escapeHtml(a.status)}</span>
             </div>
           `
             )
@@ -1348,6 +1511,10 @@ function openProfilePage() {
   });
   document.getElementById('pageLogoutBtn').addEventListener('click', () => {
     state.user = { loggedIn: false, role: 'guest', name: 'Khách', identifier: '', studentId: '' };
+    state.drafts = {};
+    state.draftImages = {};
+    state.pendingAttempts = [];
+    state.lastOtp = null;
     saveState();
     renderMetrics();
     showToast('Đã đăng xuất. Hiện tại bạn đang ở chế độ Guest.');

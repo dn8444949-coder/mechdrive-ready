@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mechdrive-ready-shell-v1';
+const CACHE_NAME = 'mechdrive-ready-shell-v2';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -29,12 +29,35 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.includes('/rest/v1/') || event.request.headers.has('Authorization')) {
+    return;
+  }
+
+  const isShellCode =
+    event.request.mode === 'navigate' ||
+    /\.(?:html|js|css)$/i.test(url.pathname) ||
+    url.pathname.endsWith('/');
+
+  if (isShellCode) {
+    event.respondWith(
+      fetch(event.request)
+        .then((res) => {
+          if (res && res.status === 200 && res.type === 'basic') {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(event.request))
+    );
+    return;
+  }
 
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) return cached;
       return fetch(event.request).then((res) => {
-        if (res && res.status === 200) {
+        if (res && res.status === 200 && res.type === 'basic') {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
         }

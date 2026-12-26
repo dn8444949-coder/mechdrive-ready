@@ -118,21 +118,46 @@
     return payload;
   }
 
-  function getSupabaseConfig() {
+  function isValidSupabaseUrl(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== 'string') return false;
     try {
-      const raw = localStorage.getItem(SUPABASE_CFG_KEY);
-      return raw ? JSON.parse(raw) : { url: '', anonKey: '' };
+      const parsed = new URL(rawUrl.trim());
+      const host = parsed.hostname.toLowerCase();
+      if (host === 'localhost' || host === '127.0.0.1') {
+        return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+      }
+      return parsed.protocol === 'https:' && host.endsWith('.supabase.co');
     } catch {
-      return { url: '', anonKey: '' };
+      return false;
     }
   }
 
-  function saveSupabaseConfig(url, anonKey) {
-    localStorage.setItem(SUPABASE_CFG_KEY, JSON.stringify({ url: url.trim(), anonKey: anonKey.trim() }));
+  function getSupabaseConfig() {
+    try {
+      const raw = localStorage.getItem(SUPABASE_CFG_KEY);
+      return raw ? JSON.parse(raw) : { url: '', anonKey: '', accessToken: '' };
+    } catch {
+      return { url: '', anonKey: '', accessToken: '' };
+    }
+  }
+
+  function saveSupabaseConfig(url, anonKey, accessToken = '') {
+    const trimmedUrl = (url || '').trim();
+    if (trimmedUrl && !isValidSupabaseUrl(trimmedUrl)) {
+      throw new Error('URL Supabase không hợp lệ (chỉ chấp nhận https://*.supabase.co hoặc localhost).');
+    }
+    localStorage.setItem(
+      SUPABASE_CFG_KEY,
+      JSON.stringify({
+        url: trimmedUrl,
+        anonKey: (anonKey || '').trim(),
+        accessToken: (accessToken || '').trim()
+      })
+    );
   }
 
   // Mốc 4 & 5: Đồng bộ pending theo thứ tự thời gian (client_updated_at) + giới hạn tần suất
-  async function syncAttemptsOrdered(pendingAttempts, isOnline, force = false) {
+  async function syncAttemptsOrdered(pendingAttempts, isOnline, force = false, tokenOrOpts = null) {
     if (!isOnline) {
       return { ok: false, reason: 'offline', syncedCount: 0 };
     }
@@ -147,29 +172,44 @@
       .sort((a, b) => (a.client_updated_at || 0) - (b.client_updated_at || 0));
 
     const cfg = getSupabaseConfig();
+    const opts = typeof tokenOrOpts === 'string' ? { accessToken: tokenOrOpts } : (tokenOrOpts || {});
+    const bearerToken = (opts.accessToken || cfg.accessToken || cfg.anonKey || '').trim();
     let syncedCount = 0;
+
+    if (cfg.url && cfg.anonKey && !isValidSupabaseUrl(cfg.url)) {
+      return {
+        ok: false,
+        reason: 'invalid_url',
+        error: 'URL Supabase không hợp lệ (chỉ chấp nhận https://*.supabase.co hoặc localhost).',
+        syncedCount: 0
+      };
+    }
 
     for (const item of pending) {
       await idbPut('attempts', { ...item, sync_status: 'pending' });
       if (cfg.url && cfg.anonKey) {
         try {
-          const res = await fetch(`${cfg.url.replace(/\/$/, '')}/rest/v1/attempts`, {
+          const payload = {
+            id: item.id,
+            course_id: item.courseId || 1,
+            type: item.type === 'Tự luận' ? 'essay' : 'mcq',
+            answer_text: item.note || '',
+            score: item.score ?? null,
+            sync_status: 'synced',
+            client_updated_at: new Date(item.client_updated_at || Date.now()).toISOString()
+          };
+          const userId = item.userId || opts.userId;
+          if (userId) payload.user_id = userId;
+
+          const res = await fetch(`${cfg.url.trim().replace(/\/$/, '')}/rest/v1/attempts`, {
             method: 'POST',
             headers: {
               apikey: cfg.anonKey,
-              Authorization: `Bearer ${cfg.anonKey}`,
+              Authorization: `Bearer ${bearerToken}`,
               'Content-Type': 'application/json',
               Prefer: 'resolution=merge-duplicates'
             },
-            body: JSON.stringify({
-              id: item.id,
-              course_id: item.courseId || 1,
-              type: item.type === 'Tự luận' ? 'essay' : 'mcq',
-              answer_text: item.note || '',
-              score: item.score ?? null,
-              sync_status: 'synced',
-              client_updated_at: new Date(item.client_updated_at || Date.now()).toISOString()
-            })
+            body: JSON.stringify(payload)
           });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
         } catch (err) {
@@ -219,6 +259,7 @@
     getUsageReport,
     getSupabaseConfig,
     saveSupabaseConfig,
+    isValidSupabaseUrl,
     idbPut,
     idbGet,
     idbGetAll
