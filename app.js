@@ -1,0 +1,1615 @@
+const INITIAL_COURSES = [
+  {
+    id: 1,
+    title: 'Kỹ thuật Cơ khí',
+    desc: 'Lập trình máy tiện CNC, phay MCT, AutoCAD, Cơ học máy và đề thi Vẽ kỹ thuật cơ khí.',
+    instructor: 'Khoa Cơ khí',
+    category: 'Cơ khí',
+    level: 'Chuyên ngành',
+    coverTheme: 'cover-orange',
+    progress: 82,
+    downloaded: true,
+    version: '409 tài liệu',
+    fileSize: '4.2 MB',
+    categoryUrl: 'https://thuvienso.hyute.edu.vn/ky-thuat-co-khi/',
+    refs: [
+      { title: 'Đề thi cuối HK1 môn Vẽ kỹ thuật cơ khí (2025-2026)', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/de-thi-cuoi-hoc-ki-1-mon-ve-ky-thuat-co-khi-nam-2025-2026-d0cd3c3512e4d84.html' },
+      { title: 'Tài liệu tự học Lập trình máy tiện CNC', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/tai-lieu-tu-hoc-lap-trinh-may-tien-cnc-d051fd057bfbf94.html' },
+      { title: 'Tài liệu Lập trình máy phay MCT', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/tai-lieu-lap-trinh-may-phay-mct-d030075f4a5e484.html' },
+      { title: 'Tài liệu 68 Tuyệt chiêu luyện AutoCAD', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/tai-lieu-68-tuyet-chieu-luyen-autocad-d04d58d829cad44.html' },
+      { title: 'Cẩm nang Gia công kim loại Việt Nam', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/cam-nang-gia-cong-kim-loai-viet-nam-d0cf6a8222e8274.html' },
+      { title: 'Bài giảng Cơ học máy: Chương 5 - TS. Phan Tấn Tùng', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/bai-giang-co-hoc-may-chuong-5-ts-phan-tan-tung-d0c785289225514.html' }
+    ],
+    quiz: [
+      {
+        question: 'Lắp ghép H7/g6 trong bản vẽ cơ khí thuộc loại lắp ghép nào?',
+        options: ['Lắp có độ dôi', 'Lắp trung gian', 'Lắp có độ hở', 'Lắp cố định'],
+        answerIndex: 2
+      },
+      {
+        question: 'Ứng suất pháp cực đại khi thanh chịu kéo đúng tâm là:',
+        options: ['σ = N / A', 'σ = M / W', 'τ = T / Wp', 'σ = E · ε²'],
+        answerIndex: 0
+      }
+    ]
+  },
+  {
+    id: 2,
+    title: 'Cơ - Điện - Điện tử',
+    desc: 'Điện tử công suất, Kỹ thuật điện tử tương tự, xung số và hệ thống tự động.',
+    instructor: 'Khoa Điện - Điện tử',
+    category: 'Điện - Tự động',
+    level: 'Chuyên ngành',
+    coverTheme: 'cover-blue',
+    progress: 64,
+    downloaded: true,
+    version: '456 tài liệu',
+    fileSize: '6.8 MB',
+    categoryUrl: 'https://thuvienso.hyute.edu.vn/co-dien-dien-tu/',
+    refs: [
+      { title: 'Tài liệu học tập môn Điện tử Công suất', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/tai-lieu-hoc-tap-mon-dien-tu-cong-suat-d08efe881bdefa4.html' },
+      { title: 'Bài giảng Kỹ thuật điện tử (Phần 1: Kỹ thuật tương tự)', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/bai-giang-ky-thuat-dien-tu-phan-1-ky-thuat-tuong-tu-d0de9ca1b94e554.html' },
+      { title: 'Bài giảng Kỹ thuật điện tử (Phần xung số)', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/bai-giang-ky-thuat-dien-tu-phan-xung-so-d0322aa4c92ead4.html' }
+    ],
+    quiz: [
+      {
+        question: 'Linh kiện bán dẫn thường dùng để chỉnh lưu có điều khiển là:',
+        options: ['Diode thường', 'Thyristor (SCR)', 'Tụ điện hóa', 'Biến áp xung'],
+        answerIndex: 1
+      }
+    ]
+  },
+  {
+    id: 3,
+    title: 'Cơ khí động lực',
+    desc: 'Công nghệ chế tạo phụ tùng ô tô, Lý thuyết ô tô và Tính toán thiết kế ô tô.',
+    instructor: 'Khoa Ô tô & Động lực',
+    category: 'Ô tô',
+    level: 'Chuyên ngành',
+    coverTheme: 'cover-slate',
+    progress: 45,
+    downloaded: false,
+    version: '243 tài liệu',
+    fileSize: '5.1 MB',
+    categoryUrl: 'https://thuvienso.hyute.edu.vn/co-khi-dong-luc/',
+    refs: [
+      { title: 'Tài liệu học tập Công nghệ chế tạo phụ tùng ô tô', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/tai-lieu-hoc-tap-cong-nghe-che-tao-phu-tung-o-to-d0eadec872656c4.html' },
+      { title: 'Tài liệu học tập Lý thuyết ô tô', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/tai-lieu-hoc-tap-ly-thuyet-o-to-d012c37f4a87214.html' },
+      { title: 'Tài liệu Tính toán thiết kế ô tô', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/tai-lieu-tinh-toan-thiet-ke-o-to-d06fe00885a76c4.html' }
+    ],
+    quiz: [
+      {
+        question: 'Chu trình lý tưởng của động cơ xăng 4 kỳ là chu trình:',
+        options: ['Rankine', 'Brayton', 'Otto', 'Diesel'],
+        answerIndex: 2
+      }
+    ]
+  },
+  {
+    id: 4,
+    title: 'Công nghệ thông tin',
+    desc: 'Ứng dụng CNTT cơ bản, Kỹ năng số, Lập trình và Hệ thống thông tin.',
+    instructor: 'Khoa CNTT',
+    category: 'CNTT',
+    level: 'Chuyên ngành',
+    coverTheme: 'cover-teal',
+    progress: 50,
+    downloaded: false,
+    version: '386 tài liệu',
+    fileSize: '3.9 MB',
+    categoryUrl: 'https://thuvienso.hyute.edu.vn/cong-nghe-thong-tin/',
+    refs: [
+      { title: 'Trắc nghiệm Ứng dụng CNTT cơ bản – Module 02', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/trac-nghiem-ung-dung-cong-nghe-thong-tin-co-ban-module-02-su-dung-may-tinh-co-ban-d0bf50b370f3ae4.html' },
+      { title: 'Tài liệu hướng dẫn Khóa học kỹ năng số cơ bản', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/tai-lieu-huong-dan-khoa-hoc-ky-nang-so-co-ban-d052111d40e3c04.html' },
+      { title: 'Tài liệu Tư duy cần có khi xây kênh', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/tai-lieu-tu-duy-can-co-khi-xay-kenh-d0105e0d009f524.html' }
+    ],
+    quiz: [
+      {
+        question: 'Giao thức chuẩn dùng để truyền tải trang web an toàn là:',
+        options: ['FTP', 'HTTPS', 'SMTP', 'SNMP'],
+        answerIndex: 1
+      }
+    ]
+  },
+  {
+    id: 5,
+    title: 'Kinh tế - Quản lý',
+    desc: 'Đại cương logistics và chuỗi cung ứng, Quản trị thị trường và Kế toán.',
+    instructor: 'Khoa Kinh tế',
+    category: 'Kinh tế',
+    level: 'Chuyên ngành',
+    coverTheme: 'cover-orange',
+    progress: 30,
+    downloaded: false,
+    version: '339 tài liệu',
+    fileSize: '4.4 MB',
+    categoryUrl: 'https://thuvienso.hyute.edu.vn/kinh-te-quan-ly/',
+    refs: [
+      { title: 'Đề cương ôn tập Đại cương logistics và chuỗi cung ứng', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/de-cuong-on-tap-dai-cuong-logistics-va-chuoi-cung-ung-d088d3f73646f34.html' },
+      { title: 'Tài liệu Theo dõi thị trường bất động sản và tạo quỹ đất', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/tai-lieu-theo-doi-thi-truong-bat-dong-san-va-cac-phuong-phap-tao-quy-dat-d0b409d43edd074.html' },
+      { title: 'Sổ tay Thị trường Việt Nam: Mạng lưới Savills toàn cầu', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/so-tay-thi-truong-viet-nam-2016-mang-luoi-savills-toan-cau-d088414c1a48324.html' }
+    ],
+    quiz: [
+      {
+        question: 'Hoạt động Logistics ngược (Reverse Logistics) tập trung vào:',
+        options: ['Thu hồi, tái chế và xử lý hàng trả lại', 'Chỉ vận chuyển đường biển', 'Quảng cáo sản phẩm mới', 'Tuyển dụng nhân sự kho'],
+        answerIndex: 0
+      }
+    ]
+  },
+  {
+    id: 6,
+    title: 'Công nghệ Hóa học - Môi trường',
+    desc: 'An toàn hóa chất, Nguyên lý hóa công nghiệp và Công nghệ sản xuất vật liệu.',
+    instructor: 'Khoa Hóa - Môi trường',
+    category: 'Hóa - Môi trường',
+    level: 'Chuyên ngành',
+    coverTheme: 'cover-teal',
+    progress: 20,
+    downloaded: false,
+    version: '201 tài liệu',
+    fileSize: '4.6 MB',
+    categoryUrl: 'https://thuvienso.hyute.edu.vn/cong-nghe-hoa-hoc-moi-truong/',
+    refs: [
+      { title: 'Sổ tay An toàn hóa chất', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/so-tay-an-toan-hoa-chat-d0cea49cb571214.html' },
+      { title: 'Nguyên lý hóa công nghiệp', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/nguyen-ly-hoa-cong-nghiep-d01f918dfcdc024.html' },
+      { title: 'Công nghệ sản xuất Phenol và Phenolfomandehyde', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/tai-lieu-cong-nghe-san-xuat-phenol-va-phenolfomandehyde-d077a2d7bb75324.html' }
+    ],
+    quiz: [
+      {
+        question: 'Tài liệu mô tả chi tiết tính chất nguy hiểm và cách xử lý hóa chất gọi là:',
+        options: ['SOP', 'MSDS / SDS', 'ISO 9001', 'CAD'],
+        answerIndex: 1
+      }
+    ]
+  },
+  {
+    id: 7,
+    title: 'Khoa học cơ bản',
+    desc: 'Lý thuyết xác suất và thống kê, Toán cao cấp, Sinh học tế bào.',
+    instructor: 'Khoa KHCB',
+    category: 'Đại cương',
+    level: 'Năm 1-2',
+    coverTheme: 'cover-blue',
+    progress: 55,
+    downloaded: false,
+    version: '140 tài liệu',
+    fileSize: '3.5 MB',
+    categoryUrl: 'https://thuvienso.hyute.edu.vn/khoa-hoc-co-ban/',
+    refs: [
+      { title: 'Tài liệu hướng dẫn Lý thuyết xác suất và thống kê', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/tai-lieu-huong-dan-ly-thuyet-xac-suat-va-thong-ke-d0e727e5905f1f4.html' },
+      { title: 'Tài liệu học tập Chuyên đề tế bào', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/tai-lieu-hoc-tap-chuyen-de-te-bao-d08124fd9bf3a94.html' },
+      { title: 'Đề cương ôn tập cuối kì môn Sinh học tế bào', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/de-cuong-on-tap-cuoi-ki-mon-sinh-hoc-te-bao-d05ae249aacb534.html' }
+    ],
+    quiz: [
+      {
+        question: 'Tổng xác suất của tất cả các biến cố trong không gian mẫu bằng:',
+        options: ['0', '0.5', '1', '100'],
+        answerIndex: 2
+      }
+    ]
+  },
+  {
+    id: 8,
+    title: 'Ngôn ngữ Anh',
+    desc: 'Từ vựng TOEIC 550-700+, Cẩm nang IELTS A-Z và Tiếng Anh chuyên ngành.',
+    instructor: 'Khoa Ngoại ngữ',
+    category: 'Ngoại ngữ',
+    level: 'Tất cả khóa',
+    coverTheme: 'cover-slate',
+    progress: 40,
+    downloaded: false,
+    version: '139 tài liệu',
+    fileSize: '3.2 MB',
+    categoryUrl: 'https://thuvienso.hyute.edu.vn/ngon-ngu-anh/',
+    refs: [
+      { title: 'Tài liệu Từ vựng TOEIC', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/tai-lieu-tu-vung-toeic-d0fcea30d226904.html' },
+      { title: 'Tài liệu 1000+ từ vựng thường gặp trong TOEIC 550 - 700+', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/tai-lieu-1000-tu-vung-thuong-gap-nhat-trong-toeic-550-700-d0d8f6bfa373d14.html' },
+      { title: 'Cẩm nang IELTS A-Z cho người mới bắt đầu', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/cam-nang-ielts-a-z-cho-nguoi-moi-bat-dau-d0ae01065b8dc44.html' }
+    ],
+    quiz: [
+      {
+        question: 'Bài thi TOEIC Listening & Reading có thang điểm tối đa là:',
+        options: ['100', '500', '990', '1000'],
+        answerIndex: 2
+      }
+    ]
+  },
+  {
+    id: 9,
+    title: 'Sư phạm công nghệ',
+    desc: 'Kỹ năng làm việc môi trường kỹ thuật, Hệ thống thông tin giáo dục.',
+    instructor: 'Khoa SPKT',
+    category: 'Sư phạm',
+    level: 'Chuyên ngành',
+    coverTheme: 'cover-orange',
+    progress: 25,
+    downloaded: false,
+    version: '94 tài liệu',
+    fileSize: '2.9 MB',
+    categoryUrl: 'https://thuvienso.hyute.edu.vn/su-pham-cong-nghe/',
+    refs: [
+      { title: 'Kỹ năng làm việc trong môi trường kỹ thuật', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/tai-lieu-hoc-tap-ky-nang-lam-viec-trong-moi-truong-ky-thuat-d08941d5f3116a4.html' },
+      { title: 'Phân tích và thiết kế hệ thống thông tin giáo dục', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/bai-giang-phan-tich-va-thiet-ke-he-thong-thong-tin-giao-duc-d02fcc08fc14c34.html' },
+      { title: 'Tài liệu Xanh hóa Giáo dục nghề nghiệp', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/tai-lieu-xanh-hoa-giao-duc-nghe-nghiep-d0f20be27b37b14.html' }
+    ],
+    quiz: [
+      {
+        question: 'Mục tiêu chính của giáo dục nghề nghiệp theo hướng xanh hóa là:',
+        options: ['Phát triển kỹ năng gắn với bền vững môi trường', 'Giảm thời gian thực hành', 'Bỏ môn đại cương', 'Chỉ học trực tuyến'],
+        answerIndex: 0
+      }
+    ]
+  },
+  {
+    id: 10,
+    title: 'Dệt may - Thời trang',
+    desc: 'Thiết kế Veston nam, Sổ tay tra cứu thuốc nhuộm và Công nghệ sợi.',
+    instructor: 'Khoa May & Thời trang',
+    category: 'Dệt may',
+    level: 'Chuyên ngành',
+    coverTheme: 'cover-teal',
+    progress: 15,
+    downloaded: false,
+    version: '40 tài liệu',
+    fileSize: '3.1 MB',
+    categoryUrl: 'https://thuvienso.hyute.edu.vn/det-may-thoi-trang/',
+    refs: [
+      { title: 'Tài liệu Thiết kế Veston nam', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/tai-lieu-thiet-ke-veston-nam-d07edc6e0b30634.html' },
+      { title: 'Sổ tay Tra cứu thuốc nhuộm', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/so-tay-tra-cuu-thuoc-nhuom-d02d8bbac482754.html' },
+      { title: 'Phát triển sản xuất cây gai xanh làm nguyên liệu sợi', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/tai-lieu-hoi-thao-phat-trien-san-xuat-cay-gai-xanh-lam-nguyen-lieu-che-bien-soi-phuc-vu-nganh-det-may-tai-mot-so-tinh-phia-bac-d03291d43c65974.html' }
+    ],
+    quiz: [
+      {
+        question: 'Thông số quan trọng nhất khi thiết kế rập áo Veston là:',
+        options: ['Vòng ngực, rộng vai, dài áo', 'Cỡ giày', 'Độ dày chỉ vắt sổ', 'Màu cúc áo'],
+        answerIndex: 0
+      }
+    ]
+  },
+  {
+    id: 11,
+    title: 'Lý luận chính trị - GDQP - Thể chất',
+    desc: '240 câu hỏi trắc nghiệm Kinh tế chính trị Mác-Lênin, Lý luận GDTC.',
+    instructor: 'Khoa LLCT & GDTC',
+    category: 'Đại cương',
+    level: 'Bắt buộc',
+    coverTheme: 'cover-slate',
+    progress: 70,
+    downloaded: false,
+    version: '153 tài liệu',
+    fileSize: '2.7 MB',
+    categoryUrl: 'https://thuvienso.hyute.edu.vn/ly-luan-chinh-tri-gdqp-the-chat/',
+    refs: [
+      { title: '240 câu hỏi trắc nghiệm môn Kinh tế chính trị Mác-Lênin', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/240-cau-hoi-trac-nghiem-mon-kinh-te-chinh-tri-mac-lenin-d0eaf1fb931ea24.html' },
+      { title: 'Câu hỏi ôn tập Lý luận và phương pháp giáo dục thể chất', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/cau-hoi-on-tap-ly-luan-va-phuong-phap-giao-duc-the-chat-d067534450737e4.html' },
+      { title: 'Tài liệu hướng dẫn: Giáo dục phòng tránh đuối nước', url: 'https://thuvienso.hyute.edu.vn/tai-lieu/tai-lieu-huong-dan-giao-duc-phong-tranh-duoi-nuoc-hoc-sinh-d09e214290ff514.html' }
+    ],
+    quiz: [
+      {
+        question: 'Hàng hóa có hai thuộc tính cơ bản là:',
+        options: ['Giá trị sử dụng và Giá trị', 'Cung và Cầu', 'Tiền tệ và Vàng', 'Lợi nhuận và Thuế'],
+        answerIndex: 0
+      }
+    ]
+  }
+];
+
+const CERTIFICATES = [
+  { name: 'Chứng chỉ Nền tảng Cơ khí Ứng dụng', status: 'Đã cấp', date: '12/2026', score: '8.8/10' },
+  { name: 'Chứng chỉ An toàn & Đọc bản vẽ CAD', status: 'Đang học (72%)', date: 'Dự kiến 01/2027', score: '—' },
+  { name: 'Chứng chỉ Thiết kế Chi tiết máy', status: 'Chưa mở khóa', date: 'Cần hoàn thành học phần 2', score: '—' }
+];
+
+const STORAGE_KEY = 'mech_ready_state_v8';
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch {
+    // ignore
+  }
+  return {
+    isOnline: navigator.onLine !== false,
+    user: {
+      loggedIn: false,
+      role: 'guest',
+      name: '',
+      identifier: '',
+      studentId: '',
+      provider: ''
+    },
+    accounts: [],
+    lastOtp: null,
+    pendingAttempts: [],
+    courses: INITIAL_COURSES,
+    drafts: {}
+  };
+}
+
+let state = loadState();
+let currentPage = 0;
+let searchQuery = '';
+let activeFilter = 'all';
+let filterCategory = 'all';
+let filterStatus = 'all';
+let filterDate = 'all';
+let sortBy = 'default';
+let uiStatus = 'ready'; // 'ready' | 'loading' | 'error' | 'empty'
+let showAll = false;
+const PAGE_SIZE = 4;
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+const homeView = document.getElementById('homeView');
+const subPageView = document.getElementById('subPageView');
+const cardsTrack = document.getElementById('cardsTrack');
+const paginationDots = document.getElementById('paginationDots');
+const visibleCount = document.getElementById('visibleCount');
+const searchInput = document.getElementById('searchInput');
+const clearSearchBtn = document.getElementById('clearSearchBtn');
+const netStatusChip = document.getElementById('netStatusChip');
+const netStatusText = document.getElementById('netStatusText');
+const drawerNetLabel = document.getElementById('drawerNetLabel');
+const toggleNetworkBtn = document.getElementById('toggleNetworkBtn');
+const metricDownloaded = document.getElementById('metricDownloaded');
+const metricPendingInline = document.getElementById('metricPendingInline');
+const metricProgress = document.getElementById('metricProgress');
+const offlineCountBadge = document.getElementById('offlineCountBadge');
+const pendingCountBadge = document.getElementById('pendingCountBadge');
+
+const navDrawer = document.getElementById('navDrawer');
+const drawerOverlay = document.getElementById('drawerOverlay');
+const menuToggleBtn = document.getElementById('menuToggleBtn');
+const closeDrawerBtn = document.getElementById('closeDrawerBtn');
+const toastEl = document.getElementById('toast');
+
+let toastTimer = null;
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2800);
+}
+
+function showHome() {
+  subPageView.classList.add('hidden');
+  homeView.classList.remove('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function showSubPage(html) {
+  homeView.classList.add('hidden');
+  subPageView.innerHTML = html;
+  subPageView.classList.remove('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function getCourseYear(course) {
+  if (course.updatedYear) return course.updatedYear;
+  if (course.id <= 4) return '2026';
+  if (course.id <= 8) return '2025';
+  return '2024';
+}
+
+function getFilteredCourses() {
+  if (uiStatus === 'empty') return [];
+  let list = [...state.courses];
+  if (activeFilter === 'offline' || filterStatus === 'offline') {
+    list = list.filter((c) => c.downloaded);
+  } else if (filterStatus === 'online') {
+    list = list.filter((c) => !c.downloaded);
+  }
+  if (filterCategory !== 'all') {
+    list = list.filter((c) => c.category === filterCategory);
+  }
+  if (filterDate !== 'all') {
+    list = list.filter((c) => getCourseYear(c) === filterDate);
+  }
+  const q = searchQuery.trim().toLowerCase();
+  if (q) {
+    list = list.filter(
+      (c) =>
+        c.title.toLowerCase().includes(q) ||
+        c.desc.toLowerCase().includes(q) ||
+        c.category.toLowerCase().includes(q) ||
+        (c.refs && c.refs.some((r) => r.title.toLowerCase().includes(q))) ||
+        String(c.id) === q
+    );
+  }
+  if (sortBy === 'az') {
+    list.sort((a, b) => a.title.localeCompare(b.title, 'vi'));
+  } else if (sortBy === 'progress') {
+    list.sort((a, b) => b.progress - a.progress);
+  } else if (sortBy === 'newest') {
+    list.sort((a, b) => Number(getCourseYear(b)) - Number(getCourseYear(a)));
+  }
+  return list;
+}
+
+function getRole() {
+  if (!state.user || !state.user.loggedIn) return 'guest';
+  return state.user.role || 'user';
+}
+
+function getRoleLabel(role) {
+  if (role === 'admin') return 'Admin / Moderator';
+  if (role === 'user') return 'User';
+  return 'Guest (Khách)';
+}
+
+function requireLoggedIn(actionName) {
+  if (getRole() === 'guest') {
+    showToast(`Khách (Guest) không thể ${actionName}. Vui lòng đăng nhập.`);
+    return false;
+  }
+  return true;
+}
+
+function renderMetrics() {
+  const downloadedCount = state.courses.filter((c) => c.downloaded).length;
+  const pendingCount = state.pendingAttempts.filter((a) => a.status === 'pending').length;
+  const avgProgress = Math.round(state.courses.reduce((s, c) => s + c.progress, 0) / state.courses.length);
+  const role = getRole();
+
+  metricDownloaded.textContent = `${downloadedCount}/${state.courses.length} gói`;
+  metricPendingInline.textContent = `${pendingCount} pending`;
+  metricProgress.textContent = `${avgProgress}%`;
+  offlineCountBadge.textContent = String(downloadedCount);
+  pendingCountBadge.textContent = String(pendingCount);
+
+  const profileBtn = document.getElementById('profileBtn');
+  const adminTopBtn = document.getElementById('adminTopBtn');
+  const drawerAdminNav = document.getElementById('drawerAdminNav');
+  const drawerAuthNav = document.getElementById('drawerAuthNav');
+
+  if (profileBtn) profileBtn.textContent = role === 'guest' ? 'Đăng nhập' : 'Hồ sơ';
+  const infoTitleEl = document.querySelector('.info-title');
+  if (infoTitleEl) {
+    infoTitleEl.textContent =
+      role === 'guest'
+        ? 'Luyện thi & Học chuyên ngành mọi lúc'
+        : `Xin chào ${state.user.name} — Sẵn sàng luyện thi mọi lúc`;
+  }
+  if (adminTopBtn) adminTopBtn.classList.toggle('hidden', role !== 'admin');
+  if (drawerAdminNav) drawerAdminNav.classList.toggle('hidden', role !== 'admin');
+  if (drawerAuthNav) drawerAuthNav.textContent = role === 'guest' ? 'Đăng nhập / Đăng ký' : 'Chuyển tài khoản';
+
+  if (state.isOnline) {
+    netStatusChip.classList.remove('offline');
+    netStatusText.textContent = pendingCount > 0 ? `Online · ${pendingCount} chờ sync` : 'Online · Đã đồng bộ';
+    drawerNetLabel.textContent = 'Online';
+    drawerNetLabel.className = 'status-online';
+    toggleNetworkBtn.textContent = 'Giả lập mất mạng';
+  } else {
+    netStatusChip.classList.add('offline');
+    netStatusText.textContent = 'Offline · Dùng bản cục bộ';
+    drawerNetLabel.textContent = 'Offline';
+    drawerNetLabel.className = 'status-offline';
+    toggleNetworkBtn.textContent = 'Khôi phục mạng (Online)';
+  }
+  if (typeof updateQaSummary === 'function') updateQaSummary();
+}
+
+function renderCourses() {
+  if (uiStatus === 'loading') {
+    cardsTrack.innerHTML = Array.from({ length: 4 })
+      .map(
+        () => `
+      <div class="skeleton-card">
+        <div class="skeleton-box" style="height:210px;"></div>
+        <div style="padding:14px 16px; display:flex; flex-direction:column; gap:10px;">
+          <div class="skeleton-box" style="height:14px; width:85%; border-radius:6px;"></div>
+          <div class="skeleton-box" style="height:14px; width:60%; border-radius:6px;"></div>
+        </div>
+      </div>
+    `
+      )
+      .join('');
+    paginationDots.innerHTML = '';
+    return;
+  }
+
+  if (uiStatus === 'error') {
+    visibleCount.textContent = '0';
+    cardsTrack.innerHTML = `
+      <div class="state-box error">
+        <h3>Không thể tải danh sách học phần</h3>
+        <p>Đã xảy ra sự cố kết nối khi lấy dữ liệu từ máy chủ. Vui lòng kiểm tra mạng hoặc bấm Thử lại.</p>
+        <button id="retryLoadBtn" class="btn-solid-orange" type="button">Thử lại</button>
+      </div>
+    `;
+    document.getElementById('retryLoadBtn').addEventListener('click', () => {
+      uiStatus = 'loading';
+      renderCourses();
+      setTimeout(() => {
+        uiStatus = 'ready';
+        renderCourses();
+        showToast('Đã tải lại dữ liệu thành công.');
+      }, 650);
+    });
+    paginationDots.innerHTML = '';
+    return;
+  }
+
+  const filtered = getFilteredCourses();
+  visibleCount.textContent = String(filtered.length);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  if (currentPage >= totalPages) currentPage = totalPages - 1;
+
+  const pageItems = showAll ? filtered : filtered.slice(currentPage * PAGE_SIZE, currentPage * PAGE_SIZE + PAGE_SIZE);
+
+  if (pageItems.length === 0) {
+    cardsTrack.innerHTML = `
+      <div class="state-box">
+        <h3>Chưa tìm thấy học phần phù hợp</h3>
+        <p>Không có dữ liệu khớp với từ khóa hoặc bộ lọc hiện tại. Bạn có thể xóa bộ lọc để xem lại toàn bộ danh sách.</p>
+        <button id="clearAllFiltersBtn" class="btn-outline-orange" type="button">Xóa bộ lọc</button>
+      </div>
+    `;
+    document.getElementById('clearAllFiltersBtn').addEventListener('click', () => {
+      resetFilters();
+    });
+  } else {
+    cardsTrack.innerHTML = pageItems
+      .map(
+        (course) => `
+      <article class="course-card" data-course-id="${course.id}" tabindex="0" role="button" aria-label="Mở ${course.title}">
+        <div class="card-cover ${course.coverTheme}">
+          <div class="cover-top-badges">
+            <span class="cover-badge-status ${course.downloaded ? 'saved' : ''}">
+              ${course.downloaded ? 'Đã tải Offline' : course.version}
+            </span>
+          </div>
+
+          <div class="cover-center-box">
+            <div class="cover-course-num">Ngành ${course.id}</div>
+            <div class="cover-course-title">${course.title}</div>
+          </div>
+
+          <span class="cover-bottom-pill">${course.instructor}</span>
+        </div>
+
+        <div class="card-body">
+          <p class="card-desc">${course.desc}</p>
+          <div class="card-tags">
+            <span class="tag-pill tag-pink">${course.category}</span>
+            <span class="tag-pill tag-amber">${course.level}</span>
+            <span class="tag-pill tag-gray">${course.progress}%</span>
+          </div>
+        </div>
+      </article>
+    `
+      )
+      .join('');
+  }
+
+  const dotCount = showAll ? 1 : totalPages;
+  paginationDots.innerHTML = Array.from({ length: dotCount })
+    .map(
+      (_, idx) => `
+    <button
+      class="page-dot ${idx === currentPage ? 'active' : ''}"
+      data-page="${idx}"
+      aria-label="Trang ${idx + 1}"
+    ></button>
+  `
+    )
+    .join('');
+}
+
+function openDrawer() {
+  navDrawer.classList.add('open');
+  drawerOverlay.classList.remove('hidden');
+}
+
+function closeDrawer() {
+  navDrawer.classList.remove('open');
+  drawerOverlay.classList.add('hidden');
+}
+
+// Trang chi tiết ngành/học phần (Normal Page)
+function openCoursePage(courseId) {
+  const course = state.courses.find((c) => c.id === courseId);
+  if (!course) return;
+
+  showSubPage(`
+    <div class="subpage-topbar">
+      <button id="backHomeBtn" class="back-btn" type="button">← Quay lại danh sách</button>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button id="goExamBtn" class="btn-solid-orange" type="button">Vào phòng thi môn này</button>
+        ${
+          course.categoryUrl
+            ? `<a href="${course.categoryUrl}" target="_blank" rel="noopener" class="btn-secondary">Mở trên Thư viện số HYUTE</a>`
+            : ''
+        }
+      </div>
+    </div>
+
+    <div class="page-header-box">
+      <div>
+        <h1>${course.title}</h1>
+        <p>${course.instructor} · ${course.version} · Dung lượng gói Offline: ${course.fileSize}</p>
+      </div>
+      <button id="downloadCourseBtn" class="btn-outline-orange" type="button">
+        ${course.downloaded ? 'Đã lưu trong máy (Offline)' : 'Tải gói về máy (Offline)'}
+      </button>
+    </div>
+
+    <div class="two-col-layout">
+      <div class="panel-card">
+        <h2>Tài liệu &amp; Giáo trình từ Thư viện số HYUTE</h2>
+        <ul class="doc-list">
+          ${(course.refs || [])
+            .map(
+              (r) => `
+            <li class="doc-item">
+              <a href="${r.url}" target="_blank" rel="noopener">${r.title}</a>
+              <a href="${r.url}" target="_blank" rel="noopener" class="btn-secondary" style="height:34px; padding:0 12px; font-size:0.82rem;">Mở</a>
+            </li>
+          `
+            )
+            .join('')}
+        </ul>
+      </div>
+
+      <div class="panel-card">
+        <h3>Thông tin học phần</h3>
+        <p style="color:var(--muted); line-height:1.6; margin:0 0 14px;">${course.desc}</p>
+        <p style="margin:0 0 8px;"><strong>Tiến độ hiện tại:</strong> ${course.progress}%</p>
+        <p style="margin:0 0 16px;"><strong>Trạng thái lưu trữ:</strong> ${course.downloaded ? 'Đã tải về bộ nhớ máy' : 'Chưa tải về máy'}</p>
+        <button id="goExamBtn2" class="btn-solid-orange" type="button" style="width:100%;">Làm bài trắc nghiệm &amp; tự luận</button>
+      </div>
+    </div>
+  `);
+
+  document.getElementById('backHomeBtn').addEventListener('click', showHome);
+  document.getElementById('goExamBtn').addEventListener('click', () => openExamPage(course.id));
+  document.getElementById('goExamBtn2').addEventListener('click', () => openExamPage(course.id));
+
+  document.getElementById('downloadCourseBtn').addEventListener('click', () => {
+    if (!requireLoggedIn('tải gói tài liệu Offline')) return;
+    if (!course.downloaded && !state.isOnline) {
+      showToast('Đang Offline. Hãy bật mạng để tải tài liệu mới.');
+      return;
+    }
+    course.downloaded = true;
+    saveState();
+    renderMetrics();
+    renderCourses();
+    showToast(`Đã lưu tài liệu "${course.title}" vào bộ nhớ cục bộ.`);
+    openCoursePage(course.id);
+  });
+}
+
+// Trang Phòng luyện thi toàn màn hình (Normal Page)
+function openExamPage(courseId = 1) {
+  const course = state.courses.find((c) => c.id === courseId) || state.courses[0];
+  const savedDraft = state.drafts[course.id] || '';
+  const questions = course.quiz || [];
+
+  showSubPage(`
+    <div class="subpage-topbar">
+      <button id="backCourseBtn" class="back-btn" type="button">← Quay lại trang chủ</button>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <label for="examCourseSelect" style="font-size:0.88rem; font-weight:600;">Chọn môn thi:</label>
+        <select id="examCourseSelect" style="height:38px; border-radius:10px; border:1px solid var(--border); padding:0 12px;">
+          ${state.courses.map((c) => `<option value="${c.id}" ${c.id === course.id ? 'selected' : ''}>${c.title}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+
+    <div class="page-header-box">
+      <div>
+        <h1>Phòng luyện thi: ${course.title}</h1>
+        <p>Trắc nghiệm tự chấm điểm · Tự luận lưu nháp cục bộ khi mất mạng (${state.isOnline ? 'Online' : 'Offline'})</p>
+      </div>
+      <span class="cover-badge-status ${course.downloaded ? 'saved' : ''}" style="border:1px solid var(--border);">
+        ${course.downloaded ? 'Sẵn sàng thi Offline' : 'Chế độ trực tuyến'}
+      </span>
+    </div>
+
+    <div class="exam-layout">
+      <div style="display:flex; flex-direction:column; gap:18px;">
+        <div class="panel-card">
+          <h2>Phần 1: Trắc nghiệm (${questions.length} câu)</h2>
+          ${questions
+            .map(
+              (q, qIdx) => `
+            <div style="padding:14px 0; border-bottom:1px solid var(--border);">
+              <p style="margin:0 0 10px; font-weight:600;">Câu ${qIdx + 1}: ${q.question}</p>
+              ${q.options
+                .map(
+                  (opt, oIdx) => `
+                <label class="quiz-option">
+                  <input type="radio" name="examQ_${qIdx}" value="${oIdx}" />
+                  <span>${opt}</span>
+                </label>
+              `
+                )
+                .join('')}
+            </div>
+          `
+            )
+            .join('')}
+          <div style="margin-top:16px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+            <button id="submitExamQuizBtn" class="btn-solid-orange" type="button">Nộp phần trắc nghiệm</button>
+            <span id="examQuizFeedback" style="font-weight:600; font-size:0.9rem;"></span>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h2>Phần 2: Tự luận (Lưu nháp trên máy)</h2>
+          <textarea id="examEssayInput" class="essay-area" placeholder="Nhập lời giải tự luận hoặc ghi chú bài làm...">${savedDraft}</textarea>
+          <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
+            <button id="saveExamEssayBtn" class="btn-outline-orange" type="button">Lưu nháp / Gửi bài tự luận</button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="panel-card">
+        <h3>Phiếu trả lời</h3>
+        <p style="font-size:0.85rem; color:var(--muted); margin:0;">Trạng thái đồng bộ hiện tại: <strong>${state.isOnline ? 'Online' : 'Offline'}</strong></p>
+        <div class="exam-q-nav">
+          ${questions.map((_, idx) => `<button class="exam-q-chip" type="button">${idx + 1}</button>`).join('')}
+        </div>
+        <button id="examSyncBtn" class="btn-secondary" type="button" style="width:100%;">Đồng bộ bài làm lên Cloud</button>
+      </aside>
+    </div>
+  `);
+
+  document.getElementById('backCourseBtn').addEventListener('click', showHome);
+  document.getElementById('examCourseSelect').addEventListener('change', (e) => {
+    openExamPage(Number(e.target.value));
+  });
+
+  document.getElementById('submitExamQuizBtn').addEventListener('click', () => {
+    let correct = 0;
+    let answered = 0;
+    questions.forEach((q, qIdx) => {
+      const sel = document.querySelector(`input[name="examQ_${qIdx}"]:checked`);
+      if (sel) {
+        answered++;
+        if (Number(sel.value) === q.answerIndex) correct++;
+      }
+    });
+    const fb = document.getElementById('examQuizFeedback');
+    if (answered === 0) {
+      fb.textContent = 'Vui lòng chọn ít nhất 1 đáp án.';
+      fb.style.color = '#b45309';
+      return;
+    }
+    fb.textContent = `Kết quả: Đúng ${correct}/${questions.length} câu.`;
+    fb.style.color = correct === questions.length ? '#15803d' : '#111827';
+    if (correct > 0) course.progress = Math.min(100, course.progress + 10);
+
+    state.pendingAttempts.push({
+      id: `att-${Date.now()}`,
+      courseTitle: course.title,
+      type: 'Trắc nghiệm',
+      note: `Đúng ${correct}/${questions.length} câu`,
+      status: state.isOnline ? 'synced' : 'pending',
+      updatedAt: 'Vừa xong'
+    });
+    saveState();
+    renderMetrics();
+    renderCourses();
+    showToast(state.isOnline ? 'Đã chấm và đồng bộ kết quả.' : 'Đã chấm và lưu tạm (pending) vì đang Offline.');
+  });
+
+  document.getElementById('saveExamEssayBtn').addEventListener('click', () => {
+    if (!requireLoggedIn('lưu và gửi bài tự luận')) return;
+    const text = document.getElementById('examEssayInput').value.trim();
+    state.drafts[course.id] = text;
+    state.pendingAttempts.push({
+      id: `att-${Date.now()}`,
+      courseTitle: course.title,
+      type: 'Tự luận',
+      note: text ? text.slice(0, 48) : 'Bản nháp trống',
+      status: state.isOnline ? 'synced' : 'pending',
+      updatedAt: 'Vừa xong'
+    });
+    saveState();
+    renderMetrics();
+    showToast(state.isOnline ? 'Đã lưu bài tự luận và đồng bộ.' : 'Đã lưu nháp tự luận vào máy (pending).');
+  });
+
+  document.getElementById('examSyncBtn').addEventListener('click', syncPending);
+}
+
+// Trang Chứng chỉ (Normal Page)
+function openCertificatesPage() {
+  showSubPage(`
+    <div class="subpage-topbar">
+      <button id="backHomeCertBtn" class="back-btn" type="button">← Quay lại trang chủ</button>
+    </div>
+
+    <div class="page-header-box">
+      <div>
+        <h1>Chứng chỉ MechDrive Ready</h1>
+        <p>Theo dõi tiến độ hoàn thành học phần và chứng chỉ chuyên ngành.</p>
+      </div>
+    </div>
+
+    <div class="doc-list">
+      ${CERTIFICATES.map(
+        (cert) => `
+        <div class="doc-item">
+          <div>
+            <div style="font-weight:700; font-size:1rem; margin-bottom:4px;">${cert.name}</div>
+            <div style="font-size:0.86rem; color:var(--muted);">Thời gian: ${cert.date} · Điểm: ${cert.score}</div>
+          </div>
+          <span class="badge-pill">${cert.status}</span>
+        </div>
+      `
+      ).join('')}
+    </div>
+  `);
+
+  document.getElementById('backHomeCertBtn').addEventListener('click', showHome);
+}
+
+// Trang Đăng nhập / Đăng ký / Quên mật khẩu (Normal Page)
+function openAuthPage(mode = 'login', method = 'email') {
+  const isLogin = mode === 'login';
+  const isRegister = mode === 'register';
+  const isForgot = mode === 'forgot';
+
+  showSubPage(`
+    <div class="subpage-topbar">
+      <button id="backHomeAuthBtn" class="back-btn" type="button">← Quay lại trang chủ</button>
+    </div>
+
+    <div class="panel-card auth-shell">
+      <div class="auth-tabs">
+        <button class="auth-tab ${isLogin ? 'active' : ''}" data-mode="login" type="button">Đăng nhập</button>
+        <button class="auth-tab ${isRegister ? 'active' : ''}" data-mode="register" type="button">Đăng ký</button>
+        <button class="auth-tab ${isForgot ? 'active' : ''}" data-mode="forgot" type="button">Quên mật khẩu</button>
+      </div>
+
+      ${
+        isLogin
+          ? `
+        <h2 style="margin-bottom:6px;">Đăng nhập MechDrive Ready</h2>
+        <p style="margin:0 0 16px; color:var(--muted); font-size:0.88rem;">Chọn đăng nhập bằng Email/Mật khẩu, SĐT (OTP) hoặc tài khoản liên kết.</p>
+
+        <div class="auth-tabs" style="border-bottom:none; padding-bottom:0; margin-bottom:14px;">
+          <button class="auth-tab ${method === 'email' ? 'active' : ''}" data-method="email" type="button">Email / Mật khẩu</button>
+          <button class="auth-tab ${method === 'otp' ? 'active' : ''}" data-method="otp" type="button">SĐT (OTP)</button>
+        </div>
+
+        ${
+          method === 'email'
+            ? `
+          <form id="loginEmailForm">
+            <div class="form-group">
+              <label for="loginIdentifier">Email hoặc Mã SV</label>
+              <input id="loginIdentifier" class="form-input" type="text" placeholder="Nhập email hoặc mã sinh viên" required />
+            </div>
+            <div class="form-group">
+              <label for="loginPassword">Mật khẩu</label>
+              <input id="loginPassword" class="form-input" type="password" placeholder="Nhập mật khẩu" required />
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+              <button id="goForgotLink" type="button" style="border:none; background:transparent; color:var(--orange); font-weight:600; cursor:pointer; padding:0;">Quên mật khẩu?</button>
+            </div>
+            <button class="btn-solid-orange" type="submit" style="width:100%;">Đăng nhập</button>
+          </form>
+        `
+            : `
+          <form id="loginOtpForm">
+            <div class="form-group">
+              <label for="otpPhone">Số điện thoại</label>
+              <div style="display:flex; gap:8px;">
+                <input id="otpPhone" class="form-input" style="flex:1;" type="tel" placeholder="0987 654 321" value="0987654321" required />
+                <button id="sendLoginOtpBtn" class="btn-outline-orange" type="button">Gửi OTP</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="otpCodeInput">Mã OTP (6 số)</label>
+              <input id="otpCodeInput" class="form-input" type="text" placeholder="Nhập mã OTP vừa nhận" required />
+            </div>
+            <button class="btn-solid-orange" type="submit" style="width:100%;">Xác nhận OTP &amp; Đăng nhập</button>
+          </form>
+        `
+        }
+
+        <div style="margin-top:18px; padding-top:16px; border-top:1px solid var(--border);">
+          <div style="font-size:0.84rem; color:var(--muted); text-align:center;">Hoặc đăng nhập nhanh qua</div>
+          <div class="social-row">
+            <button class="social-btn" data-social="Google" type="button">Google</button>
+            <button class="social-btn" data-social="Apple" type="button">Apple</button>
+            <button class="social-btn" data-social="Facebook" type="button">Facebook</button>
+          </div>
+        </div>
+      `
+          : ''
+      }
+
+      ${
+        isRegister
+          ? `
+        <h2 style="margin-bottom:6px;">Đăng ký tài khoản mới</h2>
+        <p style="margin:0 0 16px; color:var(--muted); font-size:0.88rem;">Tạo tài khoản và chọn vai trò (RBAC) để kiểm thử phân quyền.</p>
+        <form id="registerForm">
+          <div class="form-group">
+            <label for="regName">Họ và tên</label>
+            <input id="regName" class="form-input" type="text" placeholder="Nguyễn Văn A" required />
+          </div>
+          <div class="form-group">
+            <label for="regIdentifier">Email hoặc Số điện thoại</label>
+            <input id="regIdentifier" class="form-input" type="text" placeholder="example@hyute.edu.vn" required />
+          </div>
+          <div class="form-group">
+            <label for="regPassword">Mật khẩu</label>
+            <input id="regPassword" class="form-input" type="password" placeholder="Tối thiểu 6 ký tự" required />
+          </div>
+          <div class="form-group">
+            <label for="regRole">Vai trò (RBAC)</label>
+            <select id="regRole" class="form-input">
+              <option value="user">User (Người dùng thường)</option>
+              <option value="admin">Admin / Moderator</option>
+            </select>
+          </div>
+          <button class="btn-solid-orange" type="submit" style="width:100%;">Tạo tài khoản &amp; Đăng nhập</button>
+        </form>
+      `
+          : ''
+      }
+
+      ${
+        isForgot
+          ? `
+        <h2 style="margin-bottom:6px;">Khôi phục mật khẩu</h2>
+        <p style="margin:0 0 16px; color:var(--muted); font-size:0.88rem;">Nhận mã OTP hoặc link xác thực qua Email / SMS để đặt lại mật khẩu.</p>
+        <form id="forgotForm">
+          <div class="form-group">
+            <label for="forgotChannel">Kênh nhận xác thực</label>
+            <select id="forgotChannel" class="form-input">
+              <option value="email">Email (Link / OTP)</option>
+              <option value="sms">SMS (Mã OTP)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="forgotTarget">Email hoặc Số điện thoại</label>
+            <div style="display:flex; gap:8px;">
+              <input id="forgotTarget" class="form-input" style="flex:1;" type="text" placeholder="Nhập email hoặc số điện thoại" required />
+              <button id="sendResetOtpBtn" class="btn-outline-orange" type="button">Gửi mã</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="forgotOtp">Mã xác thực OTP</label>
+            <input id="forgotOtp" class="form-input" type="text" placeholder="Nhập mã 6 số" required />
+          </div>
+          <div class="form-group">
+            <label for="forgotNewPass">Mật khẩu mới</label>
+            <input id="forgotNewPass" class="form-input" type="password" placeholder="Nhập mật khẩu mới" required />
+          </div>
+          <button class="btn-solid-orange" type="submit" style="width:100%;">Xác nhận đặt lại mật khẩu</button>
+        </form>
+      `
+          : ''
+      }
+    </div>
+  `);
+
+  document.getElementById('backHomeAuthBtn').addEventListener('click', showHome);
+  subPageView.querySelectorAll('.auth-tab[data-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => openAuthPage(btn.dataset.mode, method));
+  });
+  subPageView.querySelectorAll('.auth-tab[data-method]').forEach((btn) => {
+    btn.addEventListener('click', () => openAuthPage('login', btn.dataset.method));
+  });
+
+  const goForgotLink = document.getElementById('goForgotLink');
+  if (goForgotLink) goForgotLink.addEventListener('click', () => openAuthPage('forgot'));
+
+  const loginEmailForm = document.getElementById('loginEmailForm');
+  if (loginEmailForm) {
+    loginEmailForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('loginIdentifier').value.trim();
+      const pw = document.getElementById('loginPassword').value;
+      const acc = (state.accounts || []).find((a) => a.identifier.toLowerCase() === id.toLowerCase());
+      if (!acc || acc.password !== pw) {
+        showToast('Sai tài khoản hoặc mật khẩu.');
+        return;
+      }
+      state.user = { loggedIn: true, role: acc.role, name: acc.name, identifier: acc.identifier, studentId: acc.studentId, provider: 'email' };
+      saveState();
+      renderMetrics();
+      showToast(`Đăng nhập thành công (${getRoleLabel(acc.role)}).`);
+      showHome();
+    });
+  }
+
+  const sendLoginOtpBtn = document.getElementById('sendLoginOtpBtn');
+  if (sendLoginOtpBtn) {
+    sendLoginOtpBtn.addEventListener('click', () => {
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      state.lastOtp = code;
+      saveState();
+      document.getElementById('otpCodeInput').value = code;
+      showToast(`Mã OTP SMS (Demo): ${code}`);
+    });
+  }
+
+  const loginOtpForm = document.getElementById('loginOtpForm');
+  if (loginOtpForm) {
+    loginOtpForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const phone = document.getElementById('otpPhone').value.trim();
+      const code = document.getElementById('otpCodeInput').value.trim();
+      if (!state.lastOtp || code !== state.lastOtp) {
+        showToast('Mã OTP chưa đúng hoặc chưa được gửi.');
+        return;
+      }
+      state.user = { loggedIn: true, role: 'user', name: `Học viên (${phone})`, identifier: phone, studentId: phone.slice(-6), provider: 'otp' };
+      state.lastOtp = null;
+      saveState();
+      renderMetrics();
+      showToast('Đăng nhập bằng SĐT (OTP) thành công.');
+      showHome();
+    });
+  }
+
+  subPageView.querySelectorAll('.social-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const provider = btn.dataset.social;
+      state.user = {
+        loggedIn: true,
+        role: 'user',
+        name: `Tài khoản ${provider}`,
+        identifier: `user@${provider.toLowerCase()}.com`,
+        studentId: provider.toUpperCase(),
+        provider: provider.toLowerCase()
+      };
+      saveState();
+      renderMetrics();
+      showToast(`Đăng nhập nhanh qua ${provider} thành công.`);
+      showHome();
+    });
+  });
+
+  const registerForm = document.getElementById('registerForm');
+  if (registerForm) {
+    registerForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('regName').value.trim();
+      const identifier = document.getElementById('regIdentifier').value.trim();
+      const password = document.getElementById('regPassword').value;
+      const role = document.getElementById('regRole').value;
+      if (!state.accounts) state.accounts = [];
+      state.accounts.push({ identifier, password, name, role, studentId: `SV-${Math.floor(1000 + Math.random() * 9000)}` });
+      state.user = { loggedIn: true, role, name, identifier, studentId: state.accounts[state.accounts.length - 1].studentId, provider: 'email' };
+      saveState();
+      renderMetrics();
+      showToast(`Đăng ký thành công với quyền ${getRoleLabel(role)}.`);
+      showHome();
+    });
+  }
+
+  const sendResetOtpBtn = document.getElementById('sendResetOtpBtn');
+  if (sendResetOtpBtn) {
+    sendResetOtpBtn.addEventListener('click', () => {
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      state.lastOtp = code;
+      saveState();
+      document.getElementById('forgotOtp').value = code;
+      showToast(`Đã gửi mã xác thực khôi phục: ${code}`);
+    });
+  }
+
+  const forgotForm = document.getElementById('forgotForm');
+  if (forgotForm) {
+    forgotForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const target = document.getElementById('forgotTarget').value.trim();
+      const otp = document.getElementById('forgotOtp').value.trim();
+      const newPass = document.getElementById('forgotNewPass').value;
+      if (!state.lastOtp || otp !== state.lastOtp) {
+        showToast('Mã OTP xác thực không hợp lệ.');
+        return;
+      }
+      const acc = (state.accounts || []).find((a) => a.identifier.toLowerCase() === target.toLowerCase());
+      if (acc) acc.password = newPass;
+      state.lastOtp = null;
+      saveState();
+      showToast('Đã đặt lại mật khẩu thành công. Vui lòng đăng nhập lại.');
+      openAuthPage('login', 'email');
+    });
+  }
+}
+
+// Trang Quản trị RBAC (Chỉ Admin / Moderator)
+function openAdminPage() {
+  if (getRole() !== 'admin') {
+    showToast('Chỉ Admin / Moderator mới có quyền truy cập trang Quản trị.');
+    return;
+  }
+  showSubPage(`
+    <div class="subpage-topbar">
+      <button id="backHomeAdminBtn" class="back-btn" type="button">← Quay lại trang chủ</button>
+      <span class="role-pill role-admin">Admin / Moderator</span>
+    </div>
+
+    <div class="page-header-box">
+      <div>
+        <h1>Bảng điều khiển Quản trị (RBAC)</h1>
+        <p>Quản lý học phần, tài liệu và kiểm duyệt bài nộp của học viên.</p>
+      </div>
+    </div>
+
+    <div class="two-col-layout">
+      <div class="panel-card">
+        <h3>Thêm học phần / tài liệu mới</h3>
+        <form id="adminAddCourseForm">
+          <div class="form-group">
+            <label for="adminCourseTitle">Tên học phần / ngành</label>
+            <input id="adminCourseTitle" class="form-input" type="text" placeholder="Ví dụ: Thủy lực & Khí nén" required />
+          </div>
+          <div class="form-group">
+            <label for="adminCourseDesc">Mô tả ngắn</label>
+            <input id="adminCourseDesc" class="form-input" type="text" placeholder="Đề cương PDF & câu hỏi trắc nghiệm..." required />
+          </div>
+          <button class="btn-solid-orange" type="submit">Thêm vào danh sách</button>
+        </form>
+      </div>
+
+      <div class="panel-card">
+        <h3>Danh sách bài nộp gần đây (${state.pendingAttempts.length})</h3>
+        <div class="doc-list">
+          ${state.pendingAttempts
+            .slice(-6)
+            .reverse()
+            .map(
+              (a) => `
+            <div class="doc-item">
+              <span style="font-size:0.85rem;"><strong>${a.courseTitle}</strong> · ${a.type}</span>
+              <span style="font-size:0.82rem; font-weight:700;">${a.status}</span>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+      </div>
+    </div>
+  `);
+
+  document.getElementById('backHomeAdminBtn').addEventListener('click', showHome);
+  document.getElementById('adminAddCourseForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const title = document.getElementById('adminCourseTitle').value.trim();
+    const desc = document.getElementById('adminCourseDesc').value.trim();
+    state.courses.unshift({
+      id: state.courses.length + 1,
+      title,
+      desc,
+      instructor: 'Admin cập nhật',
+      category: 'Mới',
+      level: 'Chuyên ngành',
+      coverTheme: 'cover-orange',
+      progress: 0,
+      downloaded: false,
+      version: 'Mới thêm',
+      fileSize: '2.0 MB',
+      refs: [],
+      quiz: INITIAL_COURSES[0].quiz
+    });
+    saveState();
+    renderMetrics();
+    renderCourses();
+    showToast(`Đã thêm học phần "${title}".`);
+    showHome();
+  });
+}
+
+// Trang Hồ sơ & Đồng bộ (Normal Page)
+function openProfilePage() {
+  const role = getRole();
+  if (role === 'guest') {
+    openAuthPage('login', 'email');
+    return;
+  }
+  const pendingCount = state.pendingAttempts.filter((a) => a.status === 'pending').length;
+  showSubPage(`
+    <div class="subpage-topbar">
+      <button id="backHomeProfileBtn" class="back-btn" type="button">← Quay lại trang chủ</button>
+      <span class="role-pill role-${role}">${getRoleLabel(role)}</span>
+    </div>
+
+    <div class="page-header-box">
+      <div>
+        <h1>Hồ sơ &amp; Trạng thái Đồng bộ</h1>
+        <p>Quản lý tài khoản, đổi mật khẩu, phân quyền và hàng đợi đồng bộ Online / Offline.</p>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button id="pageSyncBtn" class="btn-solid-orange" type="button">Đồng bộ ngay</button>
+        <button id="pageToggleNetBtn" class="btn-secondary" type="button">${state.isOnline ? 'Chuyển sang Offline' : 'Chuyển sang Online'}</button>
+      </div>
+    </div>
+
+    <div class="two-col-layout">
+      <div style="display:flex; flex-direction:column; gap:18px;">
+        <div class="panel-card">
+          <h3>Tài khoản học viên</h3>
+          <p style="margin:0 0 8px;"><strong>Vai trò (RBAC):</strong> ${getRoleLabel(role)}</p>
+          <p style="margin:0 0 8px;"><strong>Họ tên:</strong> ${state.user.name}</p>
+          <p style="margin:0 0 8px;"><strong>Tài khoản:</strong> ${state.user.identifier || state.user.studentId}</p>
+          <p style="margin:0 0 14px;"><strong>Kết nối hiện tại:</strong> ${state.isOnline ? 'Online' : 'Offline'}</p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button id="pageLogoutBtn" class="btn-outline-orange" type="button">Đăng xuất (Về Guest)</button>
+            ${role === 'admin' ? `<button id="pageOpenAdminBtn" class="btn-secondary" type="button">Mở Quản trị (Admin)</button>` : ''}
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h3>Đổi mật khẩu</h3>
+          <form id="changePasswordForm">
+            <div class="form-group">
+              <label for="oldPassInput">Mật khẩu hiện tại</label>
+              <input id="oldPassInput" class="form-input" type="password" required />
+            </div>
+            <div class="form-group">
+              <label for="newPassInput">Mật khẩu mới</label>
+              <input id="newPassInput" class="form-input" type="password" required />
+            </div>
+            <button class="btn-solid-orange" type="submit">Cập nhật mật khẩu</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <h3>Hàng đợi đồng bộ (${pendingCount} pending)</h3>
+        <div class="doc-list">
+          ${state.pendingAttempts
+            .slice(-8)
+            .reverse()
+            .map(
+              (a) => `
+            <div class="doc-item">
+              <span style="font-size:0.86rem;"><strong>${a.courseTitle}</strong> · ${a.type} (${a.note})</span>
+              <span style="color:${a.status === 'synced' ? '#15803d' : '#b45309'}; font-weight:700; font-size:0.84rem;">${a.status}</span>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+      </div>
+    </div>
+  `);
+
+  document.getElementById('backHomeProfileBtn').addEventListener('click', showHome);
+  document.getElementById('pageSyncBtn').addEventListener('click', () => {
+    syncPending();
+    openProfilePage();
+  });
+  document.getElementById('pageToggleNetBtn').addEventListener('click', () => {
+    toggleNetwork();
+    openProfilePage();
+  });
+  document.getElementById('pageLogoutBtn').addEventListener('click', () => {
+    state.user = { loggedIn: false, role: 'guest', name: 'Khách', identifier: '', studentId: '' };
+    saveState();
+    renderMetrics();
+    showToast('Đã đăng xuất. Hiện tại bạn đang ở chế độ Guest.');
+    showHome();
+  });
+  const adminBtn = document.getElementById('pageOpenAdminBtn');
+  if (adminBtn) adminBtn.addEventListener('click', openAdminPage);
+
+  document.getElementById('changePasswordForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const oldPass = document.getElementById('oldPassInput').value;
+    const newPass = document.getElementById('newPassInput').value;
+    const acc = (state.accounts || []).find((a) => a.identifier === state.user.identifier);
+    if (acc && acc.password !== oldPass) {
+      showToast('Mật khẩu hiện tại không đúng.');
+      return;
+    }
+    if (acc) acc.password = newPass;
+    saveState();
+    showToast('Đã đổi mật khẩu thành công.');
+    e.target.reset();
+  });
+}
+
+function syncPending() {
+  if (!requireLoggedIn('đồng bộ dữ liệu lên Cloud')) return;
+  if (!state.isOnline) {
+    showToast('Không thể đồng bộ khi đang Offline.');
+    return;
+  }
+  let count = 0;
+  state.pendingAttempts.forEach((a) => {
+    if (a.status === 'pending') {
+      a.status = 'synced';
+      count++;
+    }
+  });
+  saveState();
+  renderMetrics();
+  showToast(count > 0 ? `Đã đồng bộ thành công ${count} bản ghi pending.` : 'Mọi dữ liệu đã được đồng bộ.');
+}
+
+function toggleNetwork() {
+  state.isOnline = !state.isOnline;
+  saveState();
+  renderMetrics();
+  showToast(state.isOnline ? 'Đã kết nối lại mạng (Online).' : 'Đã chuyển sang chế độ Offline.');
+}
+
+menuToggleBtn.addEventListener('click', openDrawer);
+closeDrawerBtn.addEventListener('click', closeDrawer);
+drawerOverlay.addEventListener('click', closeDrawer);
+toggleNetworkBtn.addEventListener('click', toggleNetwork);
+netStatusChip.addEventListener('click', toggleNetwork);
+document.getElementById('syncNowBtn').addEventListener('click', syncPending);
+
+document.getElementById('certBtn').addEventListener('click', openCertificatesPage);
+document.getElementById('profileBtn').addEventListener('click', openProfilePage);
+document.getElementById('adminTopBtn').addEventListener('click', openAdminPage);
+document.getElementById('brandHomeBtn').addEventListener('click', (e) => {
+  e.preventDefault();
+  activeFilter = 'all';
+  showHome();
+  renderCourses();
+});
+
+document.getElementById('viewAllBtn').addEventListener('click', (e) => {
+  showAll = !showAll;
+  e.target.textContent = showAll ? 'Thu gọn' : 'Xem tất cả';
+  currentPage = 0;
+  renderCourses();
+});
+
+document.querySelectorAll('.top-nav-link').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.top-nav-link').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    const nav = btn.dataset.nav;
+    if (nav === 'exam') {
+      openExamPage(1);
+      return;
+    }
+    activeFilter = nav === 'offline' ? 'offline' : 'all';
+    currentPage = 0;
+    showHome();
+    renderCourses();
+  });
+});
+
+searchInput.addEventListener('input', (e) => {
+  searchQuery = e.target.value;
+  clearSearchBtn.classList.toggle('hidden', !searchQuery);
+  currentPage = 0;
+  showHome();
+  renderCourses();
+});
+
+clearSearchBtn.addEventListener('click', () => {
+  searchQuery = '';
+  searchInput.value = '';
+  clearSearchBtn.classList.add('hidden');
+  currentPage = 0;
+  renderCourses();
+});
+
+cardsTrack.addEventListener('click', (e) => {
+  const card = e.target.closest('.course-card');
+  if (card) openCoursePage(Number(card.dataset.courseId));
+});
+
+paginationDots.addEventListener('click', (e) => {
+  const dot = e.target.closest('.page-dot');
+  if (!dot) return;
+  const targetPage = Number(dot.dataset.page);
+  const totalPages = Math.max(1, Math.ceil(getFilteredCourses().length / PAGE_SIZE));
+  currentPage = Math.min(targetPage, totalPages - 1);
+  renderCourses();
+});
+
+document.getElementById('prevPageBtn').addEventListener('click', () => {
+  if (currentPage > 0) {
+    currentPage--;
+    renderCourses();
+  }
+});
+
+document.getElementById('nextPageBtn').addEventListener('click', () => {
+  const totalPages = Math.max(1, Math.ceil(getFilteredCourses().length / PAGE_SIZE));
+  if (currentPage < totalPages - 1) {
+    currentPage++;
+    renderCourses();
+  }
+});
+
+document.querySelectorAll('.nav-item').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    const view = btn.dataset.view;
+    closeDrawer();
+    if (view === 'certificates') openCertificatesPage();
+    else if (view === 'profile') openProfilePage();
+    else if (view === 'admin') openAdminPage();
+    else if (view === 'auth') openAuthPage('login', 'email');
+    else if (view === 'exam') openExamPage(1);
+    else if (view === 'offline') {
+      activeFilter = 'offline';
+      currentPage = 0;
+      showHome();
+      renderCourses();
+    } else {
+      activeFilter = 'all';
+      currentPage = 0;
+      showHome();
+      renderCourses();
+    }
+  });
+});
+
+function runSplashChecks() {
+  const splash = document.getElementById('splashScreen');
+  const bar = document.getElementById('splashProgressBar');
+  const netItem = document.getElementById('checkNetworkItem');
+  const netStatus = document.getElementById('checkNetworkStatus');
+  const authItem = document.getElementById('checkAuthItem');
+  const authStatus = document.getElementById('checkAuthStatus');
+  const cacheItem = document.getElementById('checkCacheItem');
+  const cacheStatus = document.getElementById('checkCacheStatus');
+
+  if (!splash) return;
+
+  splash.classList.remove('fade-out');
+  bar.style.width = '0%';
+  [netItem, authItem, cacheItem].forEach((el) => el.classList.remove('ok', 'warn'));
+  netStatus.textContent = 'Đang kiểm tra...';
+  authStatus.textContent = 'Đang kiểm tra...';
+  cacheStatus.textContent = 'Đang kiểm tra...';
+
+  // Bước 1: Kiểm tra kết nối mạng thực tế
+  setTimeout(() => {
+    const browserOnline = navigator.onLine !== false;
+    state.isOnline = state.isOnline && browserOnline;
+    saveState();
+    renderMetrics();
+    netItem.classList.add(state.isOnline ? 'ok' : 'warn');
+    netStatus.textContent = state.isOnline ? 'Online' : 'Offline (Cục bộ)';
+    bar.style.width = '35%';
+  }, 280);
+
+  // Bước 2: Kiểm tra trạng thái đăng nhập
+  setTimeout(() => {
+    const loggedIn = Boolean(state.user && state.user.loggedIn);
+    authItem.classList.add(loggedIn ? 'ok' : 'warn');
+    authStatus.textContent = loggedIn ? `Đã đăng nhập (${state.user.studentId})` : 'Chưa đăng nhập';
+    bar.style.width = '72%';
+  }, 650);
+
+  // Bước 3: Kiểm tra dữ liệu cục bộ
+  setTimeout(() => {
+    const downloadedCount = state.courses.filter((c) => c.downloaded).length;
+    cacheItem.classList.add('ok');
+    cacheStatus.textContent = `${downloadedCount} gói sẵn sàng`;
+    bar.style.width = '100%';
+  }, 1000);
+
+  // Ẩn Splash Screen mượt mà
+  setTimeout(() => {
+    splash.classList.add('fade-out');
+  }, 1450);
+}
+
+window.addEventListener('online', () => {
+  state.isOnline = true;
+  saveState();
+  renderMetrics();
+  showToast('Đã có kết nối mạng trở lại.');
+});
+
+window.addEventListener('offline', () => {
+  state.isOnline = false;
+  saveState();
+  renderMetrics();
+  showToast('Mất kết nối mạng. Đã chuyển sang chế độ Offline.');
+});
+
+function resetFilters() {
+  uiStatus = 'ready';
+  searchQuery = '';
+  activeFilter = 'all';
+  filterCategory = 'all';
+  filterStatus = 'all';
+  filterDate = 'all';
+  sortBy = 'default';
+  if (searchInput) searchInput.value = '';
+  if (clearSearchBtn) clearSearchBtn.classList.add('hidden');
+  document.getElementById('filterCategory').value = 'all';
+  document.getElementById('filterStatus').value = 'all';
+  document.getElementById('filterDate').value = 'all';
+  document.getElementById('sortCourses').value = 'default';
+  document.querySelectorAll('.kw-chip').forEach((c) => c.classList.remove('active'));
+  currentPage = 0;
+  renderCourses();
+}
+
+document.querySelectorAll('.kw-chip').forEach((chip) => {
+  chip.addEventListener('click', () => {
+    const kw = chip.dataset.kw;
+    const isSame = searchQuery === kw;
+    document.querySelectorAll('.kw-chip').forEach((c) => c.classList.remove('active'));
+    if (isSame) {
+      searchQuery = '';
+      searchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+    } else {
+      chip.classList.add('active');
+      searchQuery = kw;
+      searchInput.value = kw;
+      clearSearchBtn.classList.remove('hidden');
+    }
+    uiStatus = 'ready';
+    currentPage = 0;
+    showHome();
+    renderCourses();
+  });
+});
+
+document.getElementById('filterCategory').addEventListener('change', (e) => {
+  filterCategory = e.target.value;
+  uiStatus = 'ready';
+  currentPage = 0;
+  renderCourses();
+});
+
+document.getElementById('filterStatus').addEventListener('change', (e) => {
+  filterStatus = e.target.value;
+  uiStatus = 'ready';
+  currentPage = 0;
+  renderCourses();
+});
+
+document.getElementById('filterDate').addEventListener('change', (e) => {
+  filterDate = e.target.value;
+  uiStatus = 'ready';
+  currentPage = 0;
+  renderCourses();
+});
+
+document.getElementById('sortCourses').addEventListener('change', (e) => {
+  sortBy = e.target.value;
+  uiStatus = 'ready';
+  currentPage = 0;
+  renderCourses();
+});
+
+document.querySelectorAll('.bottom-tab').forEach((tabBtn) => {
+  tabBtn.addEventListener('click', () => {
+    document.querySelectorAll('.bottom-tab').forEach((b) => b.classList.remove('active'));
+    tabBtn.classList.add('active');
+    const tab = tabBtn.dataset.tab;
+    if (tab === 'certificates') openCertificatesPage();
+    else if (tab === 'profile') openProfilePage();
+    else if (tab === 'exam') openExamPage(1);
+    else if (tab === 'offline') {
+      activeFilter = 'offline';
+      currentPage = 0;
+      showHome();
+      renderCourses();
+    } else {
+      activeFilter = 'all';
+      currentPage = 0;
+      showHome();
+      renderCourses();
+    }
+  });
+});
+
+renderMetrics();
+renderCourses();
+runSplashChecks();

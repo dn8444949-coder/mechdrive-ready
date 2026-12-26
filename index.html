@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MechDrive Ready — Nền tảng học tập &amp; luyện thi</title>
+  <link rel="icon" href="logo-mdr.jpg" type="image/jpeg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Splash Screen / Loading khi mở app -->
+  <div id="splashScreen" class="splash-screen" role="status" aria-live="polite">
+    <div class="splash-card">
+      <div class="splash-brand">
+        <img src="logo-mdr.jpg" alt="Logo MechDrive Ready" class="brand-logo-img splash-logo-img" />
+        <span class="brand-text splash-title">MechDrive <span>Ready</span></span>
+      </div>
+      <p class="splash-subtitle">Đang khởi động hệ thống học tập &amp; luyện thi...</p>
+
+      <div class="splash-progress-track">
+        <div id="splashProgressBar" class="splash-progress-bar"></div>
+      </div>
+
+      <ul class="splash-checks">
+        <li id="checkNetworkItem" class="splash-check-item">
+          <span class="check-dot"></span>
+          <span class="check-label">Kết nối mạng</span>
+          <strong id="checkNetworkStatus" class="check-value">Đang kiểm tra...</strong>
+        </li>
+        <li id="checkAuthItem" class="splash-check-item">
+          <span class="check-dot"></span>
+          <span class="check-label">Trạng thái đăng nhập</span>
+          <strong id="checkAuthStatus" class="check-value">Đang kiểm tra...</strong>
+        </li>
+        <li id="checkCacheItem" class="splash-check-item">
+          <span class="check-dot"></span>
+          <span class="check-label">Dữ liệu cục bộ</span>
+          <strong id="checkCacheStatus" class="check-value">Đang kiểm tra...</strong>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Drawer Menu -->
+  <div id="drawerOverlay" class="drawer-overlay hidden" aria-hidden="true"></div>
+  <aside id="navDrawer" class="nav-drawer" aria-label="Menu điều hướng">
+    <div class="drawer-header">
+      <div class="brand-link">
+        <img src="logo-mdr.jpg" alt="Logo MechDrive Ready" class="brand-logo-img" />
+        <span class="brand-text">MechDrive <span>Ready</span></span>
+      </div>
+      <button id="closeDrawerBtn" class="icon-btn" aria-label="Đóng menu">✕</button>
+    </div>
+
+    <nav class="drawer-nav">
+      <button class="nav-item active" data-view="home">Trang chủ</button>
+      <button class="nav-item" data-view="offline">
+        Kho tài liệu Offline
+        <span id="offlineCountBadge" class="badge-pill">2</span>
+      </button>
+      <button class="nav-item" data-view="exam">Phòng luyện thi</button>
+      <button class="nav-item" data-view="certificates">Chứng chỉ của tôi</button>
+      <button id="drawerAdminNav" class="nav-item hidden" data-view="admin">Quản trị (Admin)</button>
+      <button class="nav-item" data-view="profile">
+        Hồ sơ &amp; Đồng bộ
+        <span id="pendingCountBadge" class="badge-pill warn">1</span>
+      </button>
+      <button id="drawerAuthNav" class="nav-item" data-view="auth">Đăng nhập / Đăng ký</button>
+    </nav>
+
+    <div class="drawer-footer">
+      <div class="sync-status-card">
+        <div class="sync-row">
+          <span>Trạng thái mạng</span>
+          <strong id="drawerNetLabel" class="status-online">Online</strong>
+        </div>
+        <button id="toggleNetworkBtn" class="btn-outline-sm" type="button">Giả lập mất mạng</button>
+      </div>
+      <p class="quota-note">BaaS Free-tier: 18% dung lượng · Đã bật nén PDF/ảnh</p>
+    </div>
+  </aside>
+
+  <!-- Top Header Bar -->
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <div class="top-left">
+        <button id="menuToggleBtn" class="hamburger-btn" type="button" aria-label="Mở menu">
+          <span></span><span></span><span></span>
+        </button>
+
+        <a href="#top" id="brandHomeBtn" class="brand-link">
+          <img src="logo-mdr.jpg" alt="Logo MechDrive Ready" class="brand-logo-img" />
+          <span class="brand-text">MechDrive <span>Ready</span></span>
+        </a>
+
+        <nav class="top-nav" aria-label="Điều hướng chính">
+          <button class="top-nav-link active" data-nav="home" type="button">Khóa học</button>
+          <button class="top-nav-link" data-nav="offline" type="button">Tài liệu Offline</button>
+          <button class="top-nav-link" data-nav="exam" type="button">Phòng luyện thi</button>
+        </nav>
+      </div>
+
+      <div class="search-box">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input
+          id="searchInput"
+          type="search"
+          placeholder="Tìm kiếm môn học, đề cương..."
+          aria-label="Tìm kiếm môn học hoặc tài liệu"
+        />
+        <button id="clearSearchBtn" class="clear-search hidden" aria-label="Xóa tìm kiếm">✕</button>
+      </div>
+
+      <div class="top-actions">
+        <button id="adminTopBtn" class="btn-secondary hidden" type="button">Quản trị</button>
+        <button id="certBtn" class="btn-outline-orange" type="button">Chứng chỉ</button>
+        <button id="profileBtn" class="btn-solid-orange" type="button">Hồ sơ</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-shell" id="top">
+    <!-- VIEW 1: Trang chủ -->
+    <div id="homeView">
+      <section class="info-banner">
+        <div class="info-banner-content">
+          <div class="info-top-row">
+            <span class="info-tag">MECHDRIVE READY · OFFLINE &amp; ONLINE</span>
+            <button id="netStatusChip" class="net-pill" type="button" title="Nhấn để chuyển chế độ Online / Offline">
+              <span class="net-dot"></span>
+              <span id="netStatusText">Online · Đã đồng bộ</span>
+            </button>
+          </div>
+
+          <h1 class="info-title">Luyện thi &amp; Học chuyên ngành mọi lúc</h1>
+          <p class="info-sub">
+            Tải trước bộ đề cương PDF/Slide về máy để học khi mất mạng. Bài trắc nghiệm tự chấm và bài tự luận nháp sẽ tự động đẩy lên hệ thống khi có kết nối.
+          </p>
+
+          <div class="info-actions">
+            <button id="syncNowBtn" class="btn-solid-orange" type="button">Đồng bộ dữ liệu (<span id="metricPendingInline">1 pending</span>)</button>
+            <span class="info-stat-text">Đã tải <strong id="metricDownloaded">2/11 gói</strong> · Tiến độ trung bình <strong id="metricProgress">45%</strong></span>
+          </div>
+        </div>
+
+        <div class="info-banner-visual" aria-hidden="true">
+          <div class="visual-card">
+            <div class="visual-badge">Cập nhật mới</div>
+            <div class="visual-title">Thư viện số HYUTE</div>
+            <div class="visual-meta">11 chuyên ngành · Đề cương &amp; bài giảng</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="courses-section" aria-label="Học phần nổi bật">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title" id="coursesSectionTitle">Ngành &amp; Học phần nổi bật</h2>
+            <p class="section-subtitle">Tổng hợp đề cương, bài giảng &amp; ngân hàng câu hỏi (<span id="visibleCount">11</span> chuyên mục)</p>
+          </div>
+          <button id="viewAllBtn" class="view-all-link" type="button">Xem tất cả</button>
+        </div>
+
+        <!-- Gợi ý từ khóa & Bộ lọc + Sắp xếp -->
+        <div class="filter-bar">
+          <div class="keyword-chips" id="keywordChips" aria-label="Gợi ý từ khóa">
+            <span class="chip-label">Gợi ý:</span>
+            <button class="kw-chip" data-kw="Cơ khí" type="button">Cơ khí</button>
+            <button class="kw-chip" data-kw="AutoCAD" type="button">AutoCAD</button>
+            <button class="kw-chip" data-kw="Ô tô" type="button">Ô tô</button>
+            <button class="kw-chip" data-kw="CNTT" type="button">CNTT</button>
+            <button class="kw-chip" data-kw="TOEIC" type="button">TOEIC</button>
+            <button class="kw-chip" data-kw="Logistics" type="button">Logistics</button>
+          </div>
+
+          <div class="filter-controls">
+            <select id="filterCategory" class="filter-select" aria-label="Lọc theo danh mục">
+              <option value="all">Tất cả danh mục</option>
+              <option value="Cơ khí">Cơ khí</option>
+              <option value="Điện - Tự động">Điện - Tự động</option>
+              <option value="Ô tô">Ô tô</option>
+              <option value="CNTT">CNTT</option>
+              <option value="Kinh tế">Kinh tế</option>
+              <option value="Hóa - Môi trường">Hóa - Môi trường</option>
+              <option value="Đại cương">Đại cương</option>
+              <option value="Ngoại ngữ">Ngoại ngữ</option>
+              <option value="Sư phạm">Sư phạm</option>
+              <option value="Dệt may">Dệt may</option>
+            </select>
+
+            <select id="filterStatus" class="filter-select" aria-label="Lọc theo trạng thái">
+              <option value="all">Tất cả trạng thái</option>
+              <option value="offline">Đã tải Offline</option>
+              <option value="online">Chưa tải về máy</option>
+            </select>
+
+            <select id="filterDate" class="filter-select" aria-label="Lọc theo thời gian cập nhật">
+              <option value="all">Mọi thời gian</option>
+              <option value="2026">Cập nhật 2026</option>
+              <option value="2025">Cập nhật 2025</option>
+              <option value="2024">Cập nhật 2024</option>
+            </select>
+
+            <select id="sortCourses" class="filter-select" aria-label="Sắp xếp">
+              <option value="default">Sắp xếp: Mặc định</option>
+              <option value="az">Tên: A → Z</option>
+              <option value="progress">Tiến độ: Cao → Thấp</option>
+              <option value="newest">Mới cập nhật nhất</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="cardsTrack" class="cards-grid"></div>
+
+        <div class="cards-bottom-bar">
+          <button id="prevPageBtn" class="page-arrow" type="button" aria-label="Trang trước">‹</button>
+          <div id="paginationDots" class="pagination-dots" role="tablist" aria-label="Chuyển trang"></div>
+          <button id="nextPageBtn" class="page-arrow" type="button" aria-label="Trang sau">›</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- VIEW 2: Trang chi tiết / Phòng luyện thi / Chứng chỉ / Hồ sơ (hiển thị toàn trang bình thường, không popup) -->
+    <section id="subPageView" class="subpage-view hidden"></section>
+  </main>
+
+  <!-- Bottom Tab Bar (Mobile Navigation) -->
+  <nav class="mobile-bottom-bar" aria-label="Thanh điều hướng di động">
+    <button class="bottom-tab active" data-tab="home" type="button">
+      <span>Trang chủ</span>
+    </button>
+    <button class="bottom-tab" data-tab="offline" type="button">
+      <span>Offline</span>
+    </button>
+    <button class="bottom-tab" data-tab="exam" type="button">
+      <span>Luyện thi</span>
+    </button>
+    <button class="bottom-tab" data-tab="certificates" type="button">
+      <span>Chứng chỉ</span>
+    </button>
+    <button class="bottom-tab" data-tab="profile" type="button">
+      <span>Hồ sơ</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
