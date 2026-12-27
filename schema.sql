@@ -132,8 +132,8 @@ begin
   insert into public.users (id, email, phone, full_name, role)
   values (
     new.id,
-    new.email,
-    new.phone,
+    nullif(new.email, ''),
+    nullif(new.phone, ''),
     coalesce(new.raw_user_meta_data ->> 'full_name', ''),
     'user'
   )

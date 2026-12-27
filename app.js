@@ -2859,7 +2859,7 @@ function openAuthPage(mode = 'login', method = 'email') {
           });
           const data = await res.json();
           if (!res.ok) {
-            setAuthError(data.error_description || data.msg || 'Sai tài khoản hoặc mật khẩu.');
+            setAuthError(data.error_description || data.msg || data.message || `Sai tài khoản hoặc mật khẩu (HTTP ${res.status}).`);
             return;
           }
           const u = data.user || {};
@@ -3024,10 +3024,15 @@ function openAuthPage(mode = 'login', method = 'email') {
           });
           const data = await res.json();
           if (!res.ok) {
-            setAuthError(data.error_description || data.msg || 'Đăng ký Supabase thất bại.');
+            setAuthError(data.error_description || data.msg || data.message || `Đăng ký Supabase thất bại (HTTP ${res.status}).`);
             return;
           }
-          const u = data.user || {};
+          const u = data.user || data || {};
+          if (!data.access_token) {
+            showToast('Đăng ký thành công! Vui lòng kiểm tra Email để xác nhận tài khoản rồi đăng nhập.');
+            openAuthPage('login', 'email');
+            return;
+          }
           resetLearningProgressState();
           state.user = {
             loggedIn: true,
