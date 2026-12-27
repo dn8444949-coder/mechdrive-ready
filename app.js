@@ -1158,6 +1158,7 @@ function getStudentCompetency(courseId = null) {
 
 // Trang Phòng luyện thi toàn màn hình (Normal Page)
 function openExamPage(courseId = 1, exerciseIdx = 0, confirmed = false) {
+  syncNavActive('exam');
   const course = state.courses.find((c) => c.id === courseId) || state.courses[0];
   const exercises = getCourseExercises(course);
   const safeExIdx = Math.max(0, Math.min(exercises.length - 1, Number(exerciseIdx) || 0));
@@ -1217,7 +1218,7 @@ function openExamPage(courseId = 1, exerciseIdx = 0, confirmed = false) {
           <li><strong>Ngành / Học phần:</strong> ${escapeHtml(course.title)}</li>
           <li><strong>Bài tập:</strong> ${escapeHtml(currentEx.label)} / 10</li>
           <li><strong>Cấu trúc đề:</strong> ${questions.length} câu trắc nghiệm + Phần tự luận</li>
-          <li><strong>Thời gian làm bài:</strong> 03:00 (180 giây, tự động nộp khi hết giờ)</li>
+          <li><strong>Thời gian làm bài:</strong> 45:00 (45 phút, tự động nộp khi hết giờ)</li>
           <li><strong>Chế độ chống gian lận:</strong> Khóa chuột phải/sao chép câu hỏi trắc nghiệm; cảnh báo khi chuyển tab hoặc rời cửa sổ (tối đa 3 lần, vi phạm 3/3 tự động khóa &amp; nộp bài).</li>
         </ul>
 
@@ -1258,7 +1259,7 @@ function openExamPage(courseId = 1, exerciseIdx = 0, confirmed = false) {
     <div class="subpage-topbar">
       <button id="backCourseBtn" class="back-btn" type="button">← Quay lại trang chủ</button>
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-        <span id="examTimerDisplay" class="exam-timer-pill" role="timer" aria-live="off">⏱ 03:00</span>
+        <span id="examTimerDisplay" class="exam-timer-pill" role="timer" aria-live="off">⏱ 45:00</span>
         <label for="examCourseSelect" style="font-size:0.88rem; font-weight:600;">Chọn môn thi:</label>
         <select id="examCourseSelect" style="height:38px; border-radius:10px; border:1px solid var(--border); padding:0 12px;">
           ${state.courses.map((c) => `<option value="${escapeHtml(c.id)}" ${c.id === course.id ? 'selected' : ''}>${escapeHtml(c.title)}</option>`).join('')}
@@ -1269,7 +1270,7 @@ function openExamPage(courseId = 1, exerciseIdx = 0, confirmed = false) {
     <div class="page-header-box">
       <div>
         <h1>Phòng luyện thi: ${escapeHtml(course.title)}</h1>
-        <p>${escapeHtml(currentEx.title)} · ${questions.length} câu trắc nghiệm + Tự luận (3 phút/bài · ${state.isOnline ? 'Online' : 'Offline'})</p>
+        <p>${escapeHtml(currentEx.title)} · ${questions.length} câu trắc nghiệm + Tự luận (45 phút/bài · ${state.isOnline ? 'Online' : 'Offline'})</p>
       </div>
       <span class="cover-badge-status ${course.downloaded ? 'saved' : ''}" style="border:1px solid var(--border);">
         ${course.downloaded ? 'Sẵn sàng thi Offline' : 'Chế độ trực tuyến'}
@@ -1373,7 +1374,7 @@ function openExamPage(courseId = 1, exerciseIdx = 0, confirmed = false) {
     syncCourseProgress(course.id);
   };
 
-  let remainingSec = 180;
+  let remainingSec = 2700;
   let cheatWarnings = 0;
   let examLocked = false;
   const timerEl = document.getElementById('examTimerDisplay');
@@ -1518,7 +1519,7 @@ function openExamPage(courseId = 1, exerciseIdx = 0, confirmed = false) {
         saveState();
       }
       await submitQuizWork(true);
-      showToast(`Hết giờ 03:00 cho ${currentEx.label}! Hệ thống đã tự động lưu/nộp bài.`);
+      showToast(`Hết giờ 45:00 cho ${currentEx.label}! Hệ thống đã tự động lưu/nộp bài.`);
     }
   }, 1000);
 
@@ -1753,6 +1754,7 @@ function computeCertificates() {
 
 // Trang Chứng chỉ (Normal Page)
 function openCertificatesPage() {
+  syncNavActive('certificates');
   const certs = computeCertificates();
 
   showSubPage(`
@@ -1782,11 +1784,7 @@ function openCertificatesPage() {
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button class="btn-secondary cert-detail-btn" data-cert-idx="${idx}" type="button" style="height:36px; padding:0 12px; font-size:0.84rem;">Xem chi tiết</button>
             <button class="btn-outline-orange cert-open-course-btn" data-course-id="${escapeHtml(cert.primaryCourseId)}" type="button" style="height:36px; padding:0 12px; font-size:0.84rem;">${cert.earned ? 'Mở môn học' : 'Học tiếp'}</button>
-            ${
-              cert.earned
-                ? `<button class="btn-solid-orange cert-print-btn" data-cert-idx="${idx}" type="button" style="height:36px; padding:0 12px; font-size:0.84rem;">Tải chứng chỉ</button>`
-                : ''
-            }
+            <button class="btn-solid-orange cert-print-btn" data-cert-idx="${idx}" type="button" style="height:36px; padding:0 12px; font-size:0.84rem;">Chỉnh sửa &amp; Tải chứng chỉ</button>
           </div>
           <div id="certDetail_${idx}" class="hidden" style="background:var(--bg-soft); border:1px solid var(--border); border-radius:8px; padding:10px 12px; font-size:0.85rem;">
             <strong>Học phần yêu cầu:</strong>
@@ -1804,7 +1802,149 @@ function openCertificatesPage() {
         )
         .join('')}
     </div>
+
+  <section id="certStudioSection" class="cert-studio">
+    <div class="cert-studio-header">
+      <div>
+        <h2 style="margin:0 0 4px; font-size:1.15rem;">Mẫu Chứng Chỉ MechDrive Ready (3 Ngành)</h2>
+        <p style="margin:0; font-size:0.86rem; color:var(--muted);">Chọn ngành, chỉnh sửa họ tên người nhận rồi lưu về dạng ảnh PNG hoặc PDF.</p>
+      </div>
+    </div>
+
+    <div class="cert-studio-grid">
+      <div class="cert-form">
+        <label>
+          Chọn ngành / chứng chỉ
+          <select id="certTrackSelect">
+            ${certs
+              .map((c, idx) => `<option value="${idx}">${escapeHtml(c.name)}</option>`)
+              .join('')}
+          </select>
+        </label>
+        <label>
+          Họ và tên trên chứng chỉ
+          <input id="certHolderInput" type="text" value="${escapeHtml(state.user?.name || 'Nguyễn Văn A')}" placeholder="Nhập họ và tên..." />
+        </label>
+        <label>
+          Ngày cấp
+          <input id="certDateInput" type="text" value="${escapeHtml(new Date().toLocaleDateString('vi-VN'))}" />
+        </label>
+        <label>
+          Mã chứng chỉ
+          <input id="certCodeInput" type="text" value="MDR-2026-001" />
+        </label>
+        <div class="cert-actions">
+          <div id="certGateNotice" style="font-size:0.8rem; padding:8px 10px; border-radius:8px; background:#fff7ed; border:1px solid #fed7aa; color:#9a3412;"></div>
+          <button id="certDownloadPngBtn" class="btn-solid-orange" type="button" style="height:40px;">Tải ảnh PNG</button>
+          <button id="certPrintPdfBtn" class="btn-secondary" type="button" style="height:40px;">In / Lưu PDF</button>
+        </div>
+      </div>
+
+      <div class="cert-paper-wrap">
+        <div id="certPaperPreview" class="cert-paper">
+          <div id="certSampleWatermark" class="cert-watermark hidden">MẪU XEM THỬ · SAMPLE</div>
+          <div class="cert-paper-top">
+            <img src="logo-mdr.jpg" alt="MDR Logo" class="cert-paper-logo" onerror="this.style.display='none'" />
+            <div class="cert-paper-brand">
+              <strong>MECHDRIVE READY · HYUTE</strong>
+              <span>HỆ THỐNG ĐÀO TẠO &amp; ĐÁNH GIÁ NĂNG LỰC CƠ KHÍ</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="cert-paper-title">CHỨNG NHẬN HOÀN THÀNH</div>
+            <div class="cert-paper-subtitle">Certificate of Completion</div>
+          </div>
+
+          <div>
+            <div style="font-size:0.86rem; color:#475569;">Trân trọng trao tặng học viên</div>
+            <div id="certPreviewHolder" class="cert-paper-holder">${escapeHtml(state.user?.name || 'Nguyễn Văn A')}</div>
+            <div style="font-size:0.86rem; color:#475569; margin-top:4px;">Đã hoàn thành chương trình đào tạo</div>
+            <div id="certPreviewTrack" class="cert-paper-track">${escapeHtml(certs[0]?.name || '')}</div>
+            <div id="certPreviewMeta" class="cert-paper-meta"></div>
+          </div>
+
+          <div class="cert-paper-footer">
+            <div style="text-align:left;">
+              <div>Ngày cấp: <strong id="certPreviewDate"></strong></div>
+              <div>Mã số: <strong id="certPreviewCode"></strong></div>
+            </div>
+            <div id="certSealBadge" class="cert-seal">
+              <span>MDR</span>
+              <span>VERIFIED</span>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-weight:700;">Ban Đào Tạo MechDrive Ready</div>
+              <div style="color:#64748b; font-size:0.75rem;">Khoa Cơ Khí · HYUTE</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cert-verify-box">
+    <h2 style="margin:0 0 4px; font-size:1.05rem;">Tra cứu &amp; Xác thực Chứng chỉ</h2>
+    <p style="margin:0; font-size:0.85rem; color:var(--muted);">Nhập mã chứng chỉ (ví dụ: <code>MDR-2026-001</code>) để kiểm tra tính hợp lệ và thông tin cấp phát.</p>
+    <div class="cert-verify-row">
+      <input id="certVerifyInput" type="text" placeholder="Nhập mã chứng chỉ (VD: MDR-2026-001)..." />
+      <button id="certVerifyBtn" class="btn-solid-orange" type="button" style="height:40px; padding:0 18px;">Xác thực mã</button>
+    </div>
+    <div id="certVerifyResult" style="margin-top:10px; font-size:0.88rem;"></div>
+  </section>
   `);
+
+  const trackSelect = document.getElementById('certTrackSelect');
+  const holderInput = document.getElementById('certHolderInput');
+  const dateInput = document.getElementById('certDateInput');
+  const codeInput = document.getElementById('certCodeInput');
+  const previewHolder = document.getElementById('certPreviewHolder');
+  const previewTrack = document.getElementById('certPreviewTrack');
+  const previewMeta = document.getElementById('certPreviewMeta');
+  const previewDate = document.getElementById('certPreviewDate');
+  const previewCode = document.getElementById('certPreviewCode');
+  const gateNoticeEl = document.getElementById('certGateNotice');
+  const watermarkEl = document.getElementById('certSampleWatermark');
+  const sealBadgeEl = document.getElementById('certSealBadge');
+
+  const syncCertPreview = () => {
+    const idx = Number(trackSelect.value) || 0;
+    const cert = certs[idx] || certs[0];
+    const holder = holderInput.value.trim() || 'Học viên MechDrive Ready';
+    const dateVal = dateInput.value.trim() || new Date().toLocaleDateString('vi-VN');
+    const codeVal = codeInput.value.trim() || `MDR-2026-00${idx + 1}`;
+    previewHolder.textContent = holder;
+    previewTrack.textContent = cert.name;
+    previewMeta.textContent = `Điểm trung bình: ${cert.score} · Trạng thái: ${cert.status}`;
+    previewDate.textContent = dateVal;
+    previewCode.textContent = codeVal;
+
+    if (cert.earned) {
+      gateNoticeEl.style.background = '#f0fdf4';
+      gateNoticeEl.style.borderColor = '#86efac';
+      gateNoticeEl.style.color = '#166534';
+      gateNoticeEl.textContent = 'Đã đạt chuẩn (7/7 bài). Sẵn sàng xuất chứng chỉ chính thức MDR VERIFIED.';
+      watermarkEl.classList.add('hidden');
+      sealBadgeEl.innerHTML = '<span>MDR</span><span>VERIFIED</span>';
+    } else {
+      gateNoticeEl.style.background = '#fff7ed';
+      gateNoticeEl.style.borderColor = '#fed7aa';
+      gateNoticeEl.style.color = '#9a3412';
+      gateNoticeEl.textContent = `Chế độ Xem thử (${cert.status}). Hoàn thành đủ 7/7 bài để mở khóa bản chính thức không watermark.`;
+      watermarkEl.classList.remove('hidden');
+      sealBadgeEl.innerHTML = '<span>SAMPLE</span><span>PREVIEW</span>';
+    }
+  };
+
+  trackSelect.addEventListener('change', () => {
+    const idx = Number(trackSelect.value) || 0;
+    codeInput.value = `MDR-2026-00${idx + 1}`;
+    syncCertPreview();
+  });
+  holderInput.addEventListener('input', syncCertPreview);
+  dateInput.addEventListener('input', syncCertPreview);
+  codeInput.addEventListener('input', syncCertPreview);
+  syncCertPreview();
 
   document.getElementById('backHomeCertBtn').addEventListener('click', showHome);
   subPageView.querySelectorAll('.cert-detail-btn').forEach((btn) => {
@@ -1820,17 +1960,202 @@ function openCertificatesPage() {
   });
   subPageView.querySelectorAll('.cert-print-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const cert = certs[Number(btn.dataset.certIdx)];
-      if (!cert || !cert.earned) return;
-      const win = window.open('', '_blank', 'width=760,height=560');
-      if (!win) {
-        showToast('Trình duyệt đang chặn cửa sổ in chứng chỉ.');
-        return;
-      }
-      const holder = escapeHtml(state.user?.name || 'Học viên MechDrive Ready');
-      win.document.write(`<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${escapeHtml(cert.name)}</title></head><body style="font-family:sans-serif;padding:48px;text-align:center;border:8px double #18273e;margin:24px;"><h1>MECHDRIVE READY · HYUTE</h1><h2>CHỨNG NHẬN HOÀN THÀNH</h2><p style="font-size:1.2rem;">Cấp cho học viên: <strong>${holder}</strong></p><p style="font-size:1.1rem;">${escapeHtml(cert.name)}</p><p>Điểm trung bình: <strong>${escapeHtml(cert.score)}</strong> · Ngày cấp: <strong>${escapeHtml(cert.date)}</strong></p><script>window.print();</script></body></html>`);
-      win.document.close();
+      const idx = Number(btn.dataset.certIdx) || 0;
+      trackSelect.value = String(idx);
+      codeInput.value = `MDR-2026-00${idx + 1}`;
+      syncCertPreview();
+      document.getElementById('certStudioSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      holderInput.focus();
+      holderInput.select();
     });
+  });
+
+  document.getElementById('certDownloadPngBtn').addEventListener('click', () => {
+    const idx = Number(trackSelect.value) || 0;
+    const cert = certs[idx] || certs[0];
+    const holder = holderInput.value.trim() || 'Học viên MechDrive Ready';
+    const dateVal = dateInput.value.trim() || new Date().toLocaleDateString('vi-VN');
+    const codeVal = codeInput.value.trim() || `MDR-2026-00${idx + 1}`;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 1600;
+    canvas.height = 1131;
+    const ctx = canvas.getContext('2d');
+
+    const drawAndSave = (logoImg) => {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Outer navy border & inner orange frame
+      ctx.strokeStyle = '#18273e';
+      ctx.lineWidth = 18;
+      ctx.strokeRect(24, 24, canvas.width - 48, canvas.height - 48);
+
+      ctx.strokeStyle = '#f77f00';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(48, 48, canvas.width - 96, canvas.height - 96);
+
+      // Header logo + brand
+      if (logoImg) {
+        ctx.drawImage(logoImg, 540, 102, 84, 84);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#18273e';
+        ctx.font = 'bold 28px sans-serif';
+        ctx.fillText('MECHDRIVE READY · HYUTE', 642, 138);
+        ctx.fillStyle = '#64748b';
+        ctx.font = '600 18px sans-serif';
+        ctx.fillText('HỆ THỐNG ĐÀO TẠO & ĐÁNH GIÁ NĂNG LỰC CƠ KHÍ', 642, 170);
+      } else {
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#18273e';
+        ctx.font = 'bold 30px sans-serif';
+        ctx.fillText('MECHDRIVE READY · HYUTE', 800, 145);
+      }
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#18273e';
+      ctx.font = 'bold 58px sans-serif';
+      ctx.fillText('CHỨNG NHẬN HOÀN THÀNH', 800, 295);
+
+      ctx.fillStyle = '#f77f00';
+      ctx.font = 'bold 22px sans-serif';
+      ctx.fillText('CERTIFICATE OF COMPLETION', 800, 338);
+
+      ctx.fillStyle = '#475569';
+      ctx.font = '26px sans-serif';
+      ctx.fillText('Trân trọng trao tặng học viên', 800, 425);
+
+      ctx.fillStyle = '#18273e';
+      ctx.font = 'bold 68px Georgia, serif';
+      ctx.fillText(holder, 800, 520);
+
+      // Underline under name
+      const nameWidth = Math.min(900, Math.max(360, ctx.measureText(holder).width + 80));
+      ctx.strokeStyle = '#f77f00';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(800 - nameWidth / 2, 545);
+      ctx.lineTo(800 + nameWidth / 2, 545);
+      ctx.stroke();
+
+      ctx.fillStyle = '#475569';
+      ctx.font = '26px sans-serif';
+      ctx.fillText('Đã hoàn thành chương trình đào tạo', 800, 620);
+
+      ctx.fillStyle = '#f77f00';
+      ctx.font = 'bold 40px sans-serif';
+      ctx.fillText(cert.name, 800, 685);
+
+      ctx.fillStyle = '#475569';
+      ctx.font = '24px sans-serif';
+      ctx.fillText(`Điểm trung bình: ${cert.score}  ·  Trạng thái: ${cert.status}`, 800, 745);
+
+      // Footer divider
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(110, 845);
+      ctx.lineTo(1490, 845);
+      ctx.stroke();
+
+      // Seal
+      ctx.strokeStyle = '#f77f00';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(800, 955, 64, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#f77f00';
+      ctx.font = 'bold 24px sans-serif';
+      ctx.fillText(cert.earned ? 'MDR' : 'SAMPLE', 800, 950);
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillText(cert.earned ? 'VERIFIED' : 'PREVIEW', 800, 976);
+
+      if (!cert.earned) {
+        ctx.save();
+        ctx.translate(800, 565);
+        ctx.rotate(-0.42);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(24, 39, 62, 0.09)';
+        ctx.font = 'bold 76px sans-serif';
+        ctx.fillText('MẪU XEM THỬ · SAMPLE', 0, 0);
+        ctx.restore();
+      }
+
+      if (cert.earned) {
+        if (!state.issuedCertificates) state.issuedCertificates = {};
+        state.issuedCertificates[codeVal.toUpperCase()] = {
+          code: codeVal.toUpperCase(),
+          holder,
+          track: cert.name,
+          date: dateVal,
+          score: cert.score
+        };
+        saveState();
+      }
+
+      // Left & Right footer text
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#18273e';
+      ctx.font = '24px sans-serif';
+      ctx.fillText(`Ngày cấp: ${dateVal}`, 110, 935);
+      ctx.fillText(`Mã số: ${codeVal}`, 110, 975);
+
+      ctx.textAlign = 'right';
+      ctx.font = 'bold 25px sans-serif';
+      ctx.fillText('Ban Đào Tạo MechDrive Ready', 1490, 935);
+      ctx.fillStyle = '#64748b';
+      ctx.font = '22px sans-serif';
+      ctx.fillText('Khoa Cơ Khí · HYUTE', 1490, 975);
+
+      const link = document.createElement('a');
+      const slug = holder.toLowerCase().replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'hoc-vien';
+      link.download = `Chung-chi-MDR-${slug}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('Đã tải ảnh chứng chỉ PNG!');
+    };
+
+    const img = new Image();
+    img.onload = () => drawAndSave(img);
+    img.onerror = () => drawAndSave(null);
+    img.src = 'logo-mdr.jpg';
+  });
+
+  document.getElementById('certPrintPdfBtn').addEventListener('click', () => {
+    const idx = Number(trackSelect.value) || 0;
+    const cert = certs[idx] || certs[0];
+    const holder = escapeHtml(holderInput.value.trim() || 'Học viên MechDrive Ready');
+    const dateVal = escapeHtml(dateInput.value.trim() || new Date().toLocaleDateString('vi-VN'));
+    const codeVal = escapeHtml(codeInput.value.trim() || `MDR-2026-00${idx + 1}`);
+    const win = window.open('', '_blank', 'width=1024,height=740');
+    if (!win) {
+      showToast('Trình duyệt đang chặn cửa sổ in chứng chỉ.');
+      return;
+    }
+    win.document.write(`<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${escapeHtml(cert.name)}</title><style>@page{size:A4 landscape;margin:0;}body{margin:0;padding:24px;font-family:sans-serif;background:#fff;color:#18273e;display:flex;justify-content:center;align-items:center;min-height:100vh;box-sizing:border-box;}.frame{position:relative;width:100%;max-width:1040px;aspect-ratio:1.414/1;border:8px solid #18273e;outline:3px solid #f77f00;outline-offset:-18px;padding:42px 54px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;text-align:center;}.holder{font-family:Georgia,serif;font-size:40px;font-weight:700;border-bottom:3px solid #f77f00;display:inline-block;padding:6px 24px;margin:10px auto;}.track{font-size:24px;font-weight:800;color:#f77f00;}.footer{display:flex;justify-content:space-between;align-items:flex-end;border-top:1px solid #cbd5e1;padding-top:14px;font-size:15px;}.seal{width:78px;height:78px;border-radius:50%;border:2px dashed #f77f00;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#f77f00;font-weight:800;font-size:12px;}.wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:800;color:rgba(24,39,62,0.08);transform:rotate(-24deg);pointer-events:none;}</style></head><body><div class="frame">${cert.earned ? '' : '<div class="wm">MẪU XEM THỬ · SAMPLE</div>'}<div><strong style="letter-spacing:2px;">MECHDRIVE READY · HYUTE</strong><div style="font-size:12px;color:#64748b;margin-top:4px;">HỆ THỐNG ĐÀO TẠO &amp; ĐÁNH GIÁ NĂNG LỰC CƠ KHÍ</div></div><div><h1 style="margin:0;font-size:34px;letter-spacing:2px;">CHỨNG NHẬN HOÀN THÀNH</h1><div style="color:#f77f00;font-weight:700;letter-spacing:3px;font-size:13px;margin-top:4px;">CERTIFICATE OF COMPLETION</div></div><div><div>Trân trọng trao tặng học viên</div><div class="holder">${holder}</div><div style="margin-top:8px;">Đã hoàn thành chương trình đào tạo</div><div class="track">${escapeHtml(cert.name)}</div><div style="margin-top:6px;font-size:14px;color:#475569;">Điểm trung bình: ${escapeHtml(cert.score)} · Trạng thái: ${escapeHtml(cert.status)}</div></div><div class="footer"><div style="text-align:left;"><div>Ngày cấp: <strong>${dateVal}</strong></div><div>Mã số: <strong>${codeVal}</strong></div></div><div class="seal"><span>${cert.earned ? 'MDR' : 'SAMPLE'}</span><span>${cert.earned ? 'VERIFIED' : 'PREVIEW'}</span></div><div style="text-align:right;"><strong>Ban Đào Tạo MechDrive Ready</strong><div style="color:#64748b;font-size:13px;">Khoa Cơ Khí · HYUTE</div></div></div></div><script>window.onload=function(){window.print();};</script></body></html>`);
+    win.document.close();
+  });
+
+  const verifyInput = document.getElementById('certVerifyInput');
+  const verifyResult = document.getElementById('certVerifyResult');
+  document.getElementById('certVerifyBtn').addEventListener('click', () => {
+    const code = (verifyInput.value || '').trim().toUpperCase();
+    if (!code) {
+      verifyResult.innerHTML = '<span style="color:#b91c1c;">Vui lòng nhập mã chứng chỉ cần tra cứu.</span>';
+      return;
+    }
+    const issued = state.issuedCertificates?.[code];
+    if (issued) {
+      verifyResult.innerHTML = `<div style="padding:10px 12px; border-radius:8px; background:#f0fdf4; border:1px solid #86efac; color:#166534;"><strong>Hợp lệ (MDR VERIFIED)</strong> · Học viên: <strong>${escapeHtml(issued.holder)}</strong> · Ngành: <strong>${escapeHtml(issued.track)}</strong> · Ngày cấp: ${escapeHtml(issued.date)}</div>`;
+      return;
+    }
+    const matchIdx = /^MDR-2026-00([1-3])$/.exec(code);
+    if (matchIdx) {
+      const c = certs[Number(matchIdx[1]) - 1];
+      verifyResult.innerHTML = `<div style="padding:10px 12px; border-radius:8px; background:#fff7ed; border:1px solid #fed7aa; color:#9a3412;"><strong>Mã mẫu hệ thống (${escapeHtml(code)})</strong> · ${escapeHtml(c.name)} · Trạng thái hiện tại: <strong>${escapeHtml(c.status)}</strong> (Chưa đủ điều kiện cấp chính thức).</div>`;
+      return;
+    }
+    verifyResult.innerHTML = `<div style="padding:10px 12px; border-radius:8px; background:#fef2f2; border:1px solid #fca5a5; color:#b91c1c;">Không tìm thấy chứng chỉ mang mã <strong>${escapeHtml(code)}</strong> trên hệ thống.</div>`;
   });
 }
 
