@@ -986,6 +986,7 @@ function openCoursePage(courseId) {
       at: new Date().toISOString()
     });
     saveState();
+    pushFeedbackToSupabase(course.id, 'suggestion', `[${course.title}] ${mod.sanitized}`);
     e.target.reset();
     e.target.classList.add('hidden');
     showToast('Cảm ơn bạn! Góp ý đã được ghi nhận.');
@@ -1693,10 +1694,34 @@ function openExamPage(courseId = 1, exerciseIdx = 0, confirmed = false) {
       at: new Date().toISOString()
     });
     saveState();
+    pushFeedbackToSupabase(course.id, 'question_error', `[${course.title} - ${currentEx.label}] ${mod.sanitized}`);
     e.target.reset();
     e.target.classList.add('hidden');
     showToast('Đã gửi báo lỗi câu hỏi / góp ý.');
   });
+}
+
+async function pushFeedbackToSupabase(courseId, category, message) {
+  const cfg = window.MechDriveStorage?.getSupabaseConfig?.();
+  if (!cfg || !cfg.url || !cfg.anonKey || !state.isOnline || !state.user?.accessToken) return;
+  try {
+    await fetch(`${cfg.url.replace(/\/$/, '')}/rest/v1/feedback_reports`, {
+      method: 'POST',
+      headers: {
+        apikey: cfg.anonKey,
+        Authorization: `Bearer ${state.user.accessToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        user_id: state.user.id || null,
+        course_id: courseId || null,
+        category,
+        message
+      })
+    });
+  } catch {
+    // fallback already saved locally in state.feedbackReports
+  }
 }
 
 function computeCertificates() {
