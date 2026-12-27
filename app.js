@@ -2460,17 +2460,124 @@ function getCompetencyExamQuestions(course, dimKey, examIdx, examCode = '101') {
   const chapterTopic = topicList[chapterIdx % topicList.length];
   const rng = createSeededRng(`${course.id}:${dim.key}:${examIdx}:${examCode}`);
 
+  const quickScenarios = {
+    knowledge: [
+      {
+        q: 'Khi đọc bản vẽ lắp chi tiết cơ khí, ký hiệu dung sai lắp ghép H7/g6 biểu thị điều gì?',
+        opts: ['Lắp lỏng (clearance fit) giữa lỗ chuẩn H7 và trục g6', 'Lắp chặt (interference fit) dùng cho bạc lót cố định', 'Lắp trung gian không cần gia công tinh bề mặt', 'Độ nhám bề mặt Ra = 0.6 µm theo chuẩn ISO'],
+        a: 0
+      },
+      {
+        q: 'Trong truyền động bánh răng trụ răng thẳng, mô-đun (m) của hai bánh răng ăn khớp nhau phải thỏa mãn điều kiện nào?',
+        opts: ['Mô-đun hai bánh răng phải bằng nhau', 'Mô-đun bánh dẫn lớn gấp đôi bánh bị dẫn', 'Tổng số răng phải chia hết cho mô-đun', 'Chỉ cần đường kính đỉnh răng bằng nhau'],
+        a: 0
+      },
+      {
+        q: 'Mục đích chính của nhiệt luyện tôi kết hợp ram đối với thép chế tạo trục truyền động là gì?',
+        opts: ['Đạt độ cứng bề mặt cao đồng thời giảm ứng suất dư và tăng độ dai va đập', 'Làm mềm hoàn toàn phôi để dễ cắt gọt thô', 'Tăng khối lượng riêng của thép trước khi đúc', 'Loại bỏ hoàn toàn lớp oxit mà không cần mài'],
+        a: 0
+      },
+      {
+        q: 'Theo tiêu chuẩn bản vẽ kỹ thuật TCVN/ISO, đường tâm và đường trục đối xứng được vẽ bằng loại nét nào?',
+        opts: ['Nét gạch chấm mảnh', 'Nét liền đậm', 'Nét đứt mảnh', 'Nét lượn sóng'],
+        a: 0
+      }
+    ],
+    softSkills: [
+      {
+        q: 'Trong buổi họp nhóm thiết kế đồ án bị trễ tiến độ gia công, bước xử lý chuyên nghiệp nhất là gì?',
+        opts: ['Rà soát điểm nghẽn, phân bổ lại đầu việc theo thế mạnh và chốt mốc kiểm tra mới', 'Giữ nguyên lịch cũ và tự làm bù toàn bộ phần việc của thành viên khác', 'Báo cáo hủy hạng mục đó mà không trao đổi với nhóm', 'Chờ đến sát ngày nộp mới thông báo với giảng viên'],
+        a: 0
+      },
+      {
+        q: 'Khi nhận phản biện trái chiều về phương án thiết kế cơ cấu, kỹ sư nên phản hồi thế nào?',
+        opts: ['Lắng nghe lập luận, đối chiếu số liệu tính toán và giải trình dựa trên bằng chứng kỹ thuật', 'Bảo vệ quan điểm cá nhân ngay lập tức để giữ uy tín', 'Sửa lại toàn bộ bản vẽ theo ý người hỏi mà không kiểm tra lại tải trọng', 'Chuyển câu hỏi sang thành viên khác trả lời'],
+        a: 0
+      },
+      {
+        q: 'Một báo cáo kỹ thuật chuyên nghiệp gửi cho trưởng nhóm hoặc khách hàng cần ưu tiên cấu trúc nào?',
+        opts: ['Tóm tắt kết luận/số liệu chính ở đầu, sau đó mới trình bày phương pháp và phụ lục chi tiết', 'Đưa toàn bộ log tính toán thô lên trang đầu để chứng minh đã làm việc', 'Chỉ gửi ảnh chụp màn hình CAD không kèm thuyết minh thông số', 'Viết dài dòng theo trình tự thời gian cá nhân thực hiện'],
+        a: 0
+      }
+    ],
+    digitalSkills: [
+      {
+        q: 'Khi quản lý phiên bản file thiết kế CAD 3D (STEP/SLDPRT) trong nhóm nhiều người, cách làm nào tránh ghi đè mất dữ liệu?',
+        opts: ['Quy ước đặt tên theo mã phiên bản (v1.0, v1.1) hoặc dùng kho lưu trữ có lịch sử phiên bản (Git/PDM)', 'Gửi đè trực tiếp file qua nhóm chat với cùng một tên file duy nhất', 'Lưu toàn bộ vào thư mục Desktop cá nhân rồi chép USB cuối kỳ', 'Xuất sang file ảnh JPG để chỉnh sửa tiếp'],
+        a: 0
+      },
+      {
+        q: 'Trong mô phỏng phần tử hữu hạn (FEA) kiểm bền chi tiết máy, bước kiểm tra nào giúp kết quả ứng suất đáng tin cậy?',
+        opts: ['Kiểm tra hội tụ lưới (mesh convergence) và gán đúng điều kiện biên/tải trọng thực tế', 'Tăng hệ số an toàn hiển thị lên tối đa để màu luôn xanh', 'Giảm số lượng phần tử lưới xuống mức thô nhất để chạy nhanh', 'Bỏ qua tiếp xúc giữa các chi tiết lắp ghép'],
+        a: 0
+      },
+      {
+        q: 'Khi dùng công cụ AI để tra cứu công thức hoặc viết mã xử lý dữ liệu đo đạc, nguyên tắc bắt buộc là gì?',
+        opts: ['Kiểm chứng lại công thức, đơn vị đo và chạy thử trên tập dữ liệu kiểm chuẩn trước khi áp dụng', 'Dán trực tiếp kết quả của AI vào báo cáo mà không cần đọc lại', 'Nhập toàn bộ dữ liệu mật của doanh nghiệp lên công cụ công khai', 'Tin tưởng tuyệt đối mọi con số AI sinh ra'],
+        a: 0
+      }
+    ],
+    foreignLang: [
+      {
+        q: 'Trong tài liệu kỹ thuật (Datasheet) tiếng Anh của động cơ điện, thuật ngữ "Rated Torque" có nghĩa là gì?',
+        opts: ['Mô-men xoắn định mức', 'Tốc độ quay không tải tối đa', 'Điện trở cách điện cuộn dây', 'Nhiệt độ môi trường bảo quản'],
+        a: 0
+      },
+      {
+        q: 'Cụm từ "Emergency Stop (E-Stop) must be latched until manually reset" trên bảng điều khiển máy CNC yêu cầu điều gì?',
+        opts: ['Nút dừng khẩn cấp phải giữ trạng thái khóa cho đến khi được nhả/đặt lại thủ công', 'Máy tự động khởi động lại sau 5 giây mất điện', 'Chỉ cần chạm nhẹ là máy tự chạy tiếp chu trình cũ', 'Nút dừng khẩn cấp chỉ dùng để tắt đèn chiếu sáng'],
+        a: 0
+      },
+      {
+        q: 'Khi viết email tiếng Anh gửi nhà cung cấp hỏi báo giá vòng bi công nghiệp, cách mở đầu và nội dung nào chuẩn mực nhất?',
+        opts: ['Nêu rõ mã vòng bi, số lượng, yêu cầu chứng chỉ CO/CQ và thời hạn giao hàng mong muốn', 'Chỉ viết một dòng "Send me price ASAP" không kèm mã sản phẩm', 'Dùng ngôn ngữ thân mật như nhắn tin bạn bè', 'Đính kèm file trống và yêu cầu đối tác tự đoán thông số'],
+        a: 0
+      }
+    ],
+    experience: [
+      {
+        q: 'Trước khi vận hành máy tiện/phay CNC trong xưởng thực hành, thao tác an toàn đầu tiên cần kiểm tra là gì?',
+        opts: ['Kiểm tra bảo hộ cá nhân (kính, quần áo gọn), kẹp chặt phôi/dao và chạy thử không tải (dry run)', 'Bật tốc độ trục chính tối đa ngay để làm nóng máy', 'Đeo găng tay vải dày khi đứng sát trục quay hở', 'Tắt cảm biến cửa an toàn để quan sát phoi bắn cho rõ'],
+        a: 0
+      },
+      {
+        q: 'Khi phát hiện sản phẩm gia công hàng loạt bị lệch kích thước ngoài dung sai cho phép, quy trình xử lý đúng là gì?',
+        opts: ['Dừng máy kiểm tra độ mòn dao/gá đặt, hiệu chỉnh bù dao (offset) và đo kiểm lại mẫu đầu', 'Tiếp tục chạy hết lô hàng rồi cuối ca mới báo cáo', 'Tự ý nới rộng dung sai trên bản vẽ cho vừa với sản phẩm lỗi', 'Trộn sản phẩm lỗi vào thùng hàng đạt chuẩn'],
+        a: 0
+      },
+      {
+        q: 'Tài liệu nào quan trọng nhất cần lưu giữ trong hồ sơ thực tập/kinh nghiệm kỹ thuật (Portfolio)?',
+        opts: ['Nhật ký xử lý sự cố, bản vẽ đã tham gia, số liệu đo kiểm trước-sau và bài học rút ra', 'Chỉ lưu ảnh chụp check-in trước cổng nhà máy', 'Danh sách các phần mềm đã từng cài đặt trên máy tính', 'Số giờ có mặt tại xưởng mà không cần kết quả đầu ra'],
+        a: 0
+      }
+    ],
+    attitude: [
+      {
+        q: 'Khi số liệu thí nghiệm thực tế sai lệch so với tính toán lý thuyết ban đầu, thái độ đúng đắn của người làm kỹ thuật là gì?',
+        opts: ['Ghi nhận trung thực số liệu đo, phân tích nguyên nhân sai số (thiết bị, giả thiết, thao tác)', 'Tự sửa lại số liệu đo cho khớp với lý thuyết để báo cáo đẹp', 'Xóa bỏ các lần đo bị lệch và chỉ giữ 1 lần đo đẹp nhất', 'Đổ lỗi hoàn toàn cho thiết bị đo mà không kiểm tra lại quy trình'],
+        a: 0
+      },
+      {
+        q: 'Trong môi trường sản xuất công nghiệp, việc tuân thủ quy trình 5S và khóa nguồn an toàn (LOTO) khi bảo trì thể hiện điều gì?',
+        opts: ['Ý thức kỷ luật nghề nghiệp và trách nhiệm bảo vệ an toàn cho bản thân cùng đồng nghiệp', 'Thủ tục hình thức làm chậm tiến độ sửa chữa', 'Việc chỉ dành cho nhân viên mới vào xưởng', 'Quy định chỉ áp dụng khi có đoàn thanh tra'],
+        a: 0
+      },
+      {
+        q: 'Nếu phát hiện một lỗi thiết kế nhỏ có thể gây mất an toàn sau thời gian dài sử dụng, kỹ sư nên làm gì?',
+        opts: ['Báo cáo ngay cho nhóm kỹ thuật để đánh giá rủi ro và khắc phục triệt để trước khi xuất xưởng', 'Bỏ qua vì máy vẫn chạy bình thường trong ngày nghiệm thu', 'Chờ khách hàng phản ánh rồi mới tìm cách xử lý', 'Che giấu thông tin để tránh bị trừ điểm đánh giá'],
+        a: 0
+      }
+    ]
+  };
+
+  const bank = quickScenarios[dim.key] || quickScenarios.knowledge;
   const baseItems = Array.from({ length: 10 }, (_, qIdx) => {
+    const template = bank[(chapterIdx + qIdx) % bank.length];
     const refTitle = refs[(chapterIdx + qIdx) % refs.length].title;
-    const opts = [
-      { text: `Áp dụng đúng nguyên tắc "${chapterTopic}" và kiểm chứng kết quả thực tế`, isCorrect: true },
-      { text: `Bỏ qua bước "${chapterTopic}" để rút ngắn thời gian`, isCorrect: false },
-      { text: 'Làm theo cảm tính không cần đối chiếu tiêu chuẩn', isCorrect: false },
-      { text: 'Sao chép kết quả mà không hiểu quy trình', isCorrect: false }
-    ];
+    const opts = template.opts.map((text, idx) => ({ text, isCorrect: idx === template.a }));
     const shuffledOpts = shuffleWithRng(opts, rng);
     return {
-      question: `[Mã ${examCode} · ${dim.label} · Chương ${chapterIdx + 1} (${chapterTopic}) · Bài ${examInChapter} · Câu gốc ${qIdx + 1}] Trong bối cảnh ngành "${course.title}" (${refTitle}), hành động nào thể hiện đúng chuẩn năng lực?`,
+      question: `[Mã ${examCode} · ${dim.label} · Ch.${chapterIdx + 1} · Bài ${examInChapter} · Câu ${qIdx + 1}] (${course.title} — ${refTitle}): ${template.q}`,
       options: shuffledOpts.map((o) => o.text),
       answerIndex: Math.max(0, shuffledOpts.findIndex((o) => o.isCorrect))
     };
@@ -2479,27 +2586,49 @@ function getCompetencyExamQuestions(course, dimKey, examIdx, examCode = '101') {
   return shuffleWithRng(baseItems, rng);
 }
 
+function getQuickCompetencyQuestions(course) {
+  const items = [];
+  COMPETENCY_DIMENSIONS.forEach((dim) => {
+    const qs = getCompetencyExamQuestions(course, dim.key, 0, 'QUICK').slice(0, 2);
+    qs.forEach((q, idx) => {
+      items.push({
+        dimKey: dim.key,
+        dimLabel: dim.label,
+        question: `[${dim.label} · Câu ${idx + 1}/2] ${q.question.replace(/^\[[^\]]+\]\s*/, '')}`,
+        options: q.options,
+        answerIndex: q.answerIndex
+      });
+    });
+  });
+  return items;
+}
+
 function getCompetencyPartStats(courseId) {
   const courseScores = (state.competencyExamScores && state.competencyExamScores[courseId]) || {};
+  const quickScores = (state.quickCompetencyScores && state.quickCompetencyScores[courseId]) || {};
   const stats = {};
   const currents = {};
   COMPETENCY_DIMENSIONS.forEach((dim) => {
     const dimMap = courseScores[dim.key] || {};
     const vals = Object.values(dimMap).filter((v) => typeof v === 'number');
-    const avg = vals.length ? Math.round(vals.reduce((s, v) => s + v, 0) / vals.length) : 0;
+    const avg = vals.length ? Math.round(vals.reduce((s, v) => s + v, 0) / vals.length) : null;
+    const quickVal = typeof quickScores[dim.key] === 'number' ? quickScores[dim.key] : null;
+    const effective = avg !== null ? avg : quickVal !== null ? quickVal : 0;
+    const sourceLabel = avg !== null ? 'Thi chính thức' : quickVal !== null ? 'Đánh giá nhanh' : 'Chưa đánh giá';
     stats[dim.key] = {
       completedCount: vals.length,
       totalExams: 30,
-      avgScore: avg,
+      avgScore: effective,
+      sourceLabel,
       scoresMap: dimMap
     };
-    currents[dim.key] = avg;
+    currents[dim.key] = effective;
   });
   return { stats, currents };
 }
 
 // Module Đánh giá năng lực nghề nghiệp & Khoảng cách kỹ năng (6 phần thi × 10 chương × 3 bài = 180 bài, Chống gian lận)
-function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowledge', activeExamIdx = 0, selectedJdIds = null, examCode = '101', confirmed = false) {
+function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowledge', activeExamIdx = 0, selectedJdIds = null, examCode = '101', confirmed = false, compMode = 'exam') {
   if (!containerEl) return;
   clearCompExamRuntime();
   const course = state.courses.find((c) => c.id === courseId) || state.courses[0];
@@ -2519,6 +2648,8 @@ function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowl
   const activeChapterIdx = Math.floor(safeExamIdx / 3);
   const activeDim = COMPETENCY_DIMENSIONS.find((d) => d.key === safeDimKey);
   const questions = getCompetencyExamQuestions(course, safeDimKey, safeExamIdx, safeCode);
+  const safeMode = compMode === 'quick' ? 'quick' : 'exam';
+  const quickQuestions = safeMode === 'quick' ? getQuickCompetencyQuestions(course) : [];
   const { stats, currents } = getCompetencyPartStats(course.id);
 
   const gaps = COMPETENCY_DIMENSIONS.map((dim) => ({
@@ -2571,7 +2702,52 @@ function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowl
     </div>
 
     <div class="panel-card" style="margin-bottom:16px;">
-      <h3 style="margin:0 0 8px;">2. Chọn 1 trong 6 phần thi năng lực</h3>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+        <h3 style="margin:0;">2. Chọn chế độ đánh giá năng lực</h3>
+        <div class="exercise-tabs" style="margin:0;">
+          <button id="compModeExamBtn" class="exercise-tab ${safeMode === 'exam' ? 'active' : ''}" type="button">Thi bình thường (6 phần × 10 chương)</button>
+          <button id="compModeQuickBtn" class="exercise-tab ${safeMode === 'quick' ? 'active' : ''}" type="button">Đánh giá nhanh Sơ đồ 6 cạnh (12 câu)</button>
+        </div>
+      </div>
+
+      ${
+        safeMode === 'quick'
+          ? `
+        <div style="background:var(--bg-soft); border:1px solid var(--border); border-radius:var(--radius-md); padding:14px; margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <div>
+              <strong>Đánh giá nhanh Sơ đồ 6 cạnh (12 câu · Ngành ${escapeHtml(course.title)})</strong>
+              <div style="font-size:0.84rem; color:var(--muted); margin-top:2px;">Mỗi trục năng lực gồm 2 câu tổng hợp. Nộp bài để vẽ ngay Sơ đồ lục giác và đối chiếu với chuẩn JD.</div>
+            </div>
+            <span id="compQuickTimer" class="exam-timer-pill" role="timer" aria-live="off">⏱ 05:00</span>
+          </div>
+        </div>
+        <form id="compQuickForm">
+          ${quickQuestions
+            .map(
+              (q, qIdx) => `
+            <div style="padding:12px 0; border-bottom:1px solid var(--border);">
+              <p style="margin:0 0 8px; font-weight:600; font-size:0.92rem;">Câu ${qIdx + 1}/12: ${escapeHtml(q.question)}</p>
+              ${q.options
+                .map(
+                  (opt, oIdx) => `
+                <label class="quiz-option">
+                  <input type="radio" name="quickQ_${qIdx}" value="${oIdx}" />
+                  <span>${escapeHtml(opt)}</span>
+                </label>
+              `
+                )
+                .join('')}
+            </div>
+          `
+            )
+            .join('')}
+          <div style="margin-top:14px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+            <button id="submitQuickCompBtn" class="btn-solid-orange" type="submit">Chấm điểm &amp; Vẽ Sơ đồ 6 cạnh</button>
+          </div>
+        </form>
+      `
+          : `
       <div class="comp-parts-grid">
         ${COMPETENCY_DIMENSIONS.map((dim) => {
           const st = stats[dim.key];
@@ -2630,21 +2806,15 @@ function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowl
                 </div>`
               : ''
           }
-          <h4 style="margin:0 0 8px;">Xác nhận vào thi (Chống gian lận)</h4>
+          <h4 style="margin:0 0 8px;">Xác nhận vào thi (Thi bình thường · Chống gian lận)</h4>
           <p style="font-size:0.86rem; color:var(--muted); margin:0 0 12px;">
-            Phần <strong>${escapeHtml(activeDim.label)}</strong> · Chương ${activeChapterIdx + 1} · Bài ${(safeExamIdx % 3) + 1} · 10 câu (03:00). Chọn mã đề và xác nhận quy chế trước khi bắt đầu.
+            Phần <strong>${escapeHtml(activeDim.label)}</strong> · Chương ${activeChapterIdx + 1} · Bài ${(safeExamIdx % 3) + 1} · 10 câu (03:00). Mã đề sẽ được hệ thống <strong>phát ngẫu nhiên</strong> khi bạn bấm bắt đầu thi.
           </p>
-          <div class="form-group" style="max-width:260px;">
-            <label for="compExamCodeSelect">Chọn mã đề thi</label>
-            <select id="compExamCodeSelect" class="form-input">
-              ${COMP_EXAM_CODES.map((c) => `<option value="${c}" ${c === safeCode ? 'selected' : ''}>Mã đề ${c}</option>`).join('')}
-            </select>
-          </div>
           <label style="display:flex; align-items:flex-start; gap:10px; margin-bottom:14px; cursor:pointer; font-size:0.88rem; font-weight:600;">
             <input id="compConfirmRulesChk" type="checkbox" style="margin-top:3px;" />
-            <span>Tôi đồng ý tuân thủ quy chế chống gian lận (khóa sao chép câu hỏi, cảnh báo rời tab tối đa 3 lần, tự động nộp khi hết giờ).</span>
+            <span>Tôi đồng ý tuân thủ quy chế phòng thi (hệ thống tự cấp mã đề ngẫu nhiên, khóa sao chép, cảnh báo rời tab tối đa 3 lần, tự động nộp khi hết giờ).</span>
           </label>
-          <button id="startCompExamBtn" class="btn-solid-orange" type="button">Xác nhận bắt đầu thi</button>
+          <button id="startCompExamBtn" class="btn-solid-orange" type="button">Bắt đầu thi ngay</button>
         </div>
       `
             : `
@@ -2674,6 +2844,8 @@ function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowl
         </form>
       `
       }
+    `
+      }
     </div>
 
     <div class="two-col-layout">
@@ -2701,7 +2873,7 @@ function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowl
               const gap = t - c;
               return `
                 <tr>
-                  <td><strong>${escapeHtml(dim.label)}</strong></td>
+                  <td><strong>${escapeHtml(dim.label)}</strong><div style="font-size:0.74rem; color:var(--muted);">${escapeHtml(stats[dim.key]?.sourceLabel || '')}</div></td>
                   <td>${t}</td>
                   <td>${c}</td>
                   <td><span class="gap-badge ${gap <= 0 ? 'ok' : 'warn'}">${gap <= 0 ? 'Đạt chuẩn' : `Thiếu ${gap}đ`}</span></td>
@@ -2727,8 +2899,21 @@ function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowl
   const getValidJdIds = () => Array.from(containerEl.querySelectorAll('.jd-checkbox:checked')).map((el) => el.value);
 
   containerEl.querySelector('#compMajorSelect').addEventListener('change', (e) => {
-    renderCompetencyModule(containerEl, Number(e.target.value), safeDimKey, 0, null, safeCode, false);
+    renderCompetencyModule(containerEl, Number(e.target.value), safeDimKey, 0, null, safeCode, false, safeMode);
   });
+
+  const modeExamBtn = containerEl.querySelector('#compModeExamBtn');
+  const modeQuickBtn = containerEl.querySelector('#compModeQuickBtn');
+  if (modeExamBtn) {
+    modeExamBtn.addEventListener('click', () => {
+      renderCompetencyModule(containerEl, course.id, safeDimKey, safeExamIdx, getValidJdIds(), safeCode, false, 'exam');
+    });
+  }
+  if (modeQuickBtn) {
+    modeQuickBtn.addEventListener('click', () => {
+      renderCompetencyModule(containerEl, course.id, safeDimKey, safeExamIdx, getValidJdIds(), safeCode, false, 'quick');
+    });
+  }
 
   containerEl.querySelectorAll('.jd-checkbox').forEach((chk) => {
     chk.addEventListener('change', () => {
@@ -2738,43 +2923,97 @@ function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowl
         showToast('Cần giữ từ 3 đến 5 tin tuyển dụng (JD) mục tiêu.');
         return;
       }
-      renderCompetencyModule(containerEl, course.id, safeDimKey, safeExamIdx, checked, safeCode, false);
+      renderCompetencyModule(containerEl, course.id, safeDimKey, safeExamIdx, checked, safeCode, false, safeMode);
     });
   });
 
   containerEl.querySelectorAll('.comp-part-card').forEach((btn) => {
     btn.addEventListener('click', () => {
-      renderCompetencyModule(containerEl, course.id, btn.dataset.dimKey, 0, getValidJdIds(), safeCode, false);
+      renderCompetencyModule(containerEl, course.id, btn.dataset.dimKey, 0, getValidJdIds(), safeCode, false, safeMode);
     });
   });
 
   containerEl.querySelectorAll('.chapter-tab').forEach((btn) => {
     btn.addEventListener('click', () => {
       const ch = Number(btn.dataset.chIdx);
-      renderCompetencyModule(containerEl, course.id, safeDimKey, ch * 3, getValidJdIds(), safeCode, false);
+      renderCompetencyModule(containerEl, course.id, safeDimKey, ch * 3, getValidJdIds(), safeCode, false, safeMode);
     });
   });
 
   containerEl.querySelectorAll('.comp-exam-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      renderCompetencyModule(containerEl, course.id, safeDimKey, Number(btn.dataset.exIdx), getValidJdIds(), safeCode, false);
+      renderCompetencyModule(containerEl, course.id, safeDimKey, Number(btn.dataset.exIdx), getValidJdIds(), safeCode, false, safeMode);
     });
   });
 
-  if (!confirmed) {
+  if (safeMode === 'quick') {
+    let quickSec = 300;
+    const quickTimerEl = containerEl.querySelector('#compQuickTimer');
+    const quickFormEl = containerEl.querySelector('#compQuickForm');
+    const fmtQuick = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+
+    const submitQuickAssessment = (isAuto = false) => {
+      let answered = 0;
+      const perAxis = {};
+      COMPETENCY_DIMENSIONS.forEach((d) => {
+        perAxis[d.key] = { correct: 0, total: 0 };
+      });
+      quickQuestions.forEach((q, qIdx) => {
+        perAxis[q.dimKey].total++;
+        const sel = containerEl.querySelector(`input[name="quickQ_${qIdx}"]:checked`);
+        if (sel) {
+          answered++;
+          if (Number(sel.value) === q.answerIndex) perAxis[q.dimKey].correct++;
+        }
+      });
+      if (!isAuto && answered < 6) {
+        showToast('Vui lòng trả lời ít nhất 6/12 câu để vẽ sơ đồ 6 cạnh chính xác.');
+        return;
+      }
+      clearCompExamRuntime();
+      if (!state.quickCompetencyScores) state.quickCompetencyScores = {};
+      if (!state.quickCompetencyScores[course.id]) state.quickCompetencyScores[course.id] = {};
+      COMPETENCY_DIMENSIONS.forEach((d) => {
+        const { correct, total } = perAxis[d.key];
+        state.quickCompetencyScores[course.id][d.key] = total ? Math.round((correct / total) * 100) : 0;
+      });
+      saveState();
+      showToast('Đã hoàn thành Đánh giá nhanh! Sơ đồ 6 cạnh và bảng khoảng cách đã được cập nhật.');
+      renderCompetencyModule(containerEl, course.id, safeDimKey, safeExamIdx, getValidJdIds(), safeCode, false, 'quick');
+      containerEl.querySelector('.radar-wrap')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+
+    if (quickFormEl) {
+      quickFormEl.addEventListener('submit', (e) => {
+        e.preventDefault();
+        submitQuickAssessment(false);
+      });
+    }
+
+    compExamTimerInterval = setInterval(() => {
+      quickSec = Math.max(0, quickSec - 1);
+      if (quickTimerEl) {
+        quickTimerEl.textContent = `⏱ ${fmtQuick(quickSec)}`;
+        quickTimerEl.classList.toggle('urgent', quickSec <= 30);
+      }
+      if (quickSec === 0) {
+        clearCompExamRuntime();
+        submitQuickAssessment(true);
+      }
+    }, 1000);
+  } else if (!confirmed) {
     const compGuestBtn = containerEl.querySelector('#compGuestLoginBtn');
     if (compGuestBtn) compGuestBtn.addEventListener('click', () => openAuthPage('login', 'email'));
-    const codeSelect = containerEl.querySelector('#compExamCodeSelect');
     const startBtn = containerEl.querySelector('#startCompExamBtn');
     if (startBtn) {
       startBtn.addEventListener('click', () => {
         const chk = containerEl.querySelector('#compConfirmRulesChk');
         if (!chk || !chk.checked) {
-          showToast('Vui lòng tick xác nhận đồng ý quy chế chống gian lận.');
+          showToast('Vui lòng tick xác nhận đồng ý quy chế phòng thi.');
           return;
         }
-        const chosenCode = codeSelect ? codeSelect.value : safeCode;
-        renderCompetencyModule(containerEl, course.id, safeDimKey, safeExamIdx, getValidJdIds(), chosenCode, true);
+        const randomCode = COMP_EXAM_CODES[Math.floor(Math.random() * COMP_EXAM_CODES.length)] || '101';
+        renderCompetencyModule(containerEl, course.id, safeDimKey, safeExamIdx, getValidJdIds(), randomCode, true, 'exam');
       });
     }
   } else {
