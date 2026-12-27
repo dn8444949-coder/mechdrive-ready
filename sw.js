@@ -1,10 +1,14 @@
-const CACHE_NAME = 'mechdrive-ready-shell-v6';
+const CACHE_NAME = 'mechdrive-ready-shell-v7';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './offline.html',
   './styles.css',
+  './env.js',
   './storage.js',
+  './question-bank.js',
+  './cert-qr.js',
+  './syllabus.js',
   './app.js',
   './logo-mdr.jpg',
   './icon-192.png',

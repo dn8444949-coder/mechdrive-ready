@@ -364,6 +364,90 @@
     };
   }
 
+  async function issueCertificateToSupabase(certData, accessToken = '') {
+    const cfg = getSupabaseConfig();
+    if (!cfg.url || !cfg.anonKey) {
+      return { ok: false, reason: 'not_configured' };
+    }
+    if (!isValidSupabaseUrl(cfg.url)) {
+      return {
+        ok: false,
+        reason: 'invalid_url',
+        error: 'URL Supabase không hợp lệ (chỉ chấp nhận https://*.supabase.co hoặc localhost).'
+      };
+    }
+    const token = (accessToken || cfg.accessToken || '').trim();
+    if (!token || !certData || !certData.userId) {
+      return {
+        ok: false,
+        reason: 'auth_required',
+        error: 'Cần đăng nhập Supabase để cấp chứng chỉ.'
+      };
+    }
+
+    const baseUrl = cfg.url.trim().replace(/\/$/, '');
+    try {
+      const res = await fetch(`${baseUrl}/rest/v1/certificates`, {
+        method: 'POST',
+        headers: {
+          apikey: cfg.anonKey,
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          Prefer: 'return=representation'
+        },
+        body: JSON.stringify({
+          user_id: certData.userId,
+          course_id: certData.courseId || 1,
+          title: certData.title || '',
+          score: certData.score ?? null,
+          certificate_code: certData.certificateCode || certData.code,
+          status: 'issued',
+          issued_at: certData.issuedAt || new Date().toISOString()
+        })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const rows = await res.json();
+      return { ok: true, record: Array.isArray(rows) ? rows[0] : rows };
+    } catch (err) {
+      return { ok: false, reason: 'network', error: err.message };
+    }
+  }
+
+  async function verifyCertificateOnSupabase(code) {
+    if (!code || typeof code !== 'string' || !code.trim()) {
+      return { ok: false, reason: 'empty_code' };
+    }
+    const cfg = getSupabaseConfig();
+    if (!cfg.url || !cfg.anonKey) {
+      return { ok: false, reason: 'not_configured' };
+    }
+    if (!isValidSupabaseUrl(cfg.url)) {
+      return {
+        ok: false,
+        reason: 'invalid_url',
+        error: 'URL Supabase không hợp lệ (chỉ chấp nhận https://*.supabase.co hoặc localhost).'
+      };
+    }
+
+    const baseUrl = cfg.url.trim().replace(/\/$/, '');
+    try {
+      const res = await fetch(`${baseUrl}/rest/v1/rpc/verify_certificate_public`, {
+        method: 'POST',
+        headers: {
+          apikey: cfg.anonKey,
+          Authorization: `Bearer ${cfg.anonKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ p_code: code.trim() })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const result = await res.json();
+      return { ok: true, result };
+    } catch (err) {
+      return { ok: false, reason: 'network', error: err.message };
+    }
+  }
+
   global.MechDriveStorage = {
     compressImageFile,
     saveDraftImageBlob,
@@ -375,6 +459,8 @@
     getSupabaseConfig,
     saveSupabaseConfig,
     isValidSupabaseUrl,
+    issueCertificateToSupabase,
+    verifyCertificateOnSupabase,
     idbPut,
     idbGet,
     idbGetAll,

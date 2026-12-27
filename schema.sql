@@ -77,6 +77,7 @@ create table if not exists public.certificates (
   course_id int not null,
   title text not null,
   score numeric(5,2),
+  certificate_code text unique,
   status text not null default 'pending' check (status in ('pending', 'issued', 'revoked')),
   issued_at timestamptz,
   created_at timestamptz not null default now()
@@ -109,6 +110,7 @@ create index if not exists idx_materials_course on public.materials(course_id);
 create index if not exists idx_questions_course on public.questions(course_id);
 create index if not exists idx_attempts_user_time on public.attempts(user_id, client_updated_at asc);
 create index if not exists idx_certificates_user on public.certificates(user_id);
+create index if not exists idx_certificates_code on public.certificates(certificate_code);
 create index if not exists idx_feedback_status on public.feedback_reports(status, created_at desc);
 
 -- Bật Row-Level Security (RLS)
@@ -292,11 +294,71 @@ create policy "Users select own certificates" on public.certificates
   for select to authenticated
   using (auth.uid() = user_id or (auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
 
+drop policy if exists "Eligible users insert own certificate" on public.certificates;
+create policy "Eligible users insert own certificate" on public.certificates
+  for insert to authenticated
+  with check (
+    auth.uid() = user_id
+    and status = 'issued'
+    and certificate_code is not null
+    and (
+      select count(*)
+      from public.attempts a
+      where a.user_id = auth.uid()
+        and a.course_id = public.certificates.course_id
+    ) >= 7
+  );
+
 drop policy if exists "Admins manage certificates" on public.certificates;
 create policy "Admins manage certificates" on public.certificates
   for all to authenticated
   using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
   with check ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+-- RPC xác thực chứng chỉ công khai (cho nhà tuyển dụng / quét QR không cần đăng nhập)
+create or replace function public.verify_certificate_public(p_code text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_row record;
+begin
+  if p_code is null or btrim(p_code) = '' then
+    return jsonb_build_object('valid', false, 'status', 'empty_code');
+  end if;
+
+  select
+    c.certificate_code,
+    c.title,
+    c.score,
+    c.issued_at,
+    c.status,
+    coalesce(nullif(u.full_name, ''), split_part(u.email, '@', 1), 'Học viên MechDrive') as holder_name
+  into v_row
+  from public.certificates c
+  left join public.users u on u.id = c.user_id
+  where upper(c.certificate_code) = upper(btrim(p_code))
+  limit 1;
+
+  if not found then
+    return jsonb_build_object('valid', false, 'code', btrim(p_code), 'status', 'not_found');
+  end if;
+
+  return jsonb_build_object(
+    'valid', v_row.status = 'issued',
+    'code', v_row.certificate_code,
+    'holder_name', v_row.holder_name,
+    'title', v_row.title,
+    'score', v_row.score,
+    'issued_at', v_row.issued_at,
+    'status', v_row.status
+  );
+end;
+$$;
+
+grant execute on function public.verify_certificate_public(text) to anon, authenticated;
 
 drop policy if exists "Admins read admin_logs" on public.admin_logs;
 create policy "Admins read admin_logs" on public.admin_logs
