@@ -419,12 +419,53 @@ function ensureDefaultAdminUser(targetState) {
       role: 'admin',
       pin6: '000000',
       securityKey: 'MDRADMINROOTKEY00001',
+      locked: false,
+      cheatCount: 0,
+      cheatLogs: [],
+      completedCount: 0,
+      avgScore: 0,
       createdAt: Date.now()
     });
   } else {
     existing.role = 'admin';
     existing.password = DEFAULT_ADMIN_PASS;
+    existing.locked = false;
   }
+  targetState.users.forEach((u) => {
+    u.locked = Boolean(u.locked);
+    u.cheatCount = Number(u.cheatCount) || 0;
+    if (!Array.isArray(u.cheatLogs)) u.cheatLogs = [];
+    u.completedCount = Number(u.completedCount) || 0;
+    u.avgScore = Number(u.avgScore) || 0;
+  });
+}
+
+function recordAccountCheatViolation(reason, contextLabel = 'Phòng thi') {
+  if (!state.user || !state.user.loggedIn) return;
+  const normCurrent = normalizeIdentifier(state.user.identifier);
+  const rec = (state.users || []).find((u) => u.normalizedId === normCurrent);
+  if (!rec) return;
+  rec.cheatCount = (Number(rec.cheatCount) || 0) + 1;
+  if (!Array.isArray(rec.cheatLogs)) rec.cheatLogs = [];
+  rec.cheatLogs.push({
+    reason: String(reason || 'Vi phạm quy chế'),
+    context: contextLabel,
+    at: new Date().toISOString()
+  });
+  if (rec.cheatLogs.length > 20) rec.cheatLogs = rec.cheatLogs.slice(-20);
+  saveState();
+}
+
+function syncUserStatsToRoster() {
+  if (!state.user || !state.user.loggedIn) return;
+  const normCurrent = normalizeIdentifier(state.user.identifier);
+  const rec = (state.users || []).find((u) => u.normalizedId === normCurrent);
+  if (!rec) return;
+  const comp = getStudentCompetency();
+  const avgNum = parseFloat(comp.avgScore);
+  rec.completedCount = comp.completedCount || 0;
+  rec.avgScore = Number.isNaN(avgNum) ? 0 : avgNum;
+  if (state.user.avatar) rec.avatar = state.user.avatar;
 }
 
 function loadState() {
@@ -794,7 +835,9 @@ function renderMetrics() {
   if (adminTopBtn) adminTopBtn.classList.toggle('hidden', !isAdminPrivilege(role));
   if (drawerAdminNav) drawerAdminNav.classList.toggle('hidden', !isAdminPrivilege(role));
   if (drawerAuthNav) drawerAuthNav.textContent = role === 'guest' ? 'Đăng nhập / Đăng ký' : 'Chuyển tài khoản';
+  syncUserStatsToRoster();
   renderHomeBulletin();
+  renderHomeLeaderboard();
 
   if (state.isOnline) {
     netStatusChip.classList.remove('offline');
@@ -914,6 +957,55 @@ function renderHomeBulletin() {
       }
     });
   });
+}
+
+function renderHomeLeaderboard() {
+  const host = document.getElementById('homeLeaderboardSection');
+  if (!host) return;
+  const eligible = (state.users || [])
+    .filter((u) => !u.locked)
+    .slice()
+    .sort((a, b) => (b.avgScore || 0) - (a.avgScore || 0) || (b.completedCount || 0) - (a.completedCount || 0))
+    .slice(0, 10);
+
+  host.innerHTML = `
+    <div class="section-header" style="margin-bottom:6px;">
+      <div>
+        <h2 class="section-title" style="margin-bottom:2px;">Bảng xếp hạng học viên</h2>
+        <p class="section-subtitle">Xếp hạng theo Điểm trung bình &amp; Số bài hoàn thành (tài khoản bị khóa gian lận tự động bị loại).</p>
+      </div>
+    </div>
+    ${
+      eligible.length === 0
+        ? `<p style="margin:8px 0 0; font-size:0.86rem; color:var(--muted);">Chưa có học viên nào trên bảng xếp hạng.</p>`
+        : `<div class="leaderboard-list">
+        ${eligible
+          .map((u, idx) => {
+            const rankClass = idx === 0 ? 'rank-1' : idx === 1 ? 'rank-2' : idx === 2 ? 'rank-3' : '';
+            const rankText = idx === 0 ? 'Top 1' : idx === 1 ? 'Top 2' : idx === 2 ? 'Top 3' : `#${idx + 1}`;
+            const initials = escapeHtml((u.name || 'HV').trim().slice(0, 2).toUpperCase());
+            return `
+            <div class="leaderboard-row">
+              <div class="leaderboard-left">
+                <span class="rank-badge ${rankClass}">${rankText}</span>
+                <div class="lb-avatar">
+                  ${u.avatar ? `<img src="${escapeHtml(u.avatar)}" alt="${escapeHtml(u.name)}" class="header-avatar-img" />` : initials}
+                </div>
+                <div>
+                  <div style="font-weight:700; font-size:0.9rem; color:var(--navy);">${escapeHtml(u.name)}</div>
+                  <div style="font-size:0.76rem; color:var(--muted);">${escapeHtml(getRoleLabel(u.role))}</div>
+                </div>
+              </div>
+              <div style="display:flex; gap:14px; align-items:center; font-size:0.84rem;">
+                <span>Điểm TB: <strong style="color:var(--orange);">${Number(u.avgScore || 0).toFixed(1)}/10</strong></span>
+                <span>Hoàn thành: <strong>${Number(u.completedCount || 0)} bài</strong></span>
+              </div>
+            </div>`;
+          })
+          .join('')}
+      </div>`
+    }
+  `;
 }
 
 function renderCourses() {
@@ -1679,6 +1771,7 @@ function openExamPage(courseId = 1, exerciseIdx = 0, confirmed = false) {
       clearExamTimer();
       clearExamMonitors();
       lockExamInputs();
+      recordAccountCheatViolation(reason, 'Phòng luyện thi');
       await submitQuizWork(true);
       showToast('Vi phạm chống gian lận 3/3! Bài thi đã bị khóa và tự động nộp.');
     } else {
@@ -3193,6 +3286,7 @@ function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowl
       if (cheatWarnings >= 3) {
         clearCompExamRuntime();
         lockExam();
+        recordAccountCheatViolation(reason, 'Đánh giá năng lực');
         await onSubmit(true, cheatWarnings);
         showToast('Vi phạm chống gian lận 3/3! Bài thi năng lực đã tự động khóa & nộp.');
       } else {
@@ -3651,6 +3745,10 @@ function openAuthPage(mode = 'login', method = 'email') {
         setAuthError('Email/SĐT chưa tồn tại trên hệ thống hoặc mật khẩu không đúng.');
         return;
       }
+      if (matched.locked === true) {
+        setAuthError('Tài khoản đã bị khóa do vi phạm quy chế/gian lận. Vui lòng liên hệ Admin.');
+        return;
+      }
 
       if (isAdminPrivilege(matched.role)) {
         sessionStorage.setItem('mechdrive_admin_session', '1');
@@ -3713,6 +3811,10 @@ function openAuthPage(mode = 'login', method = 'email') {
       const matched = (state.users || []).find((u) => u.normalizedId === normPhone);
       if (!matched) {
         setAuthError('Số điện thoại này chưa tồn tại trên hệ thống.');
+        return;
+      }
+      if (matched.locked === true) {
+        setAuthError('Tài khoản đã bị khóa do vi phạm quy chế/gian lận. Vui lòng liên hệ Admin.');
         return;
       }
       if (isAdminPrivilege(matched.role)) {
@@ -3812,7 +3914,7 @@ function openAuthPage(mode = 'login', method = 'email') {
       const normId = normalizeIdentifier(identifier);
       const duplicate = (state.users || []).some((u) => u.normalizedId === normId);
       if (duplicate) {
-        setAuthError('Email hoặc số điện thoại này đã tồn tại trên hệ thống, vui lòng đăng nhập.');
+        setAuthError('Email hoặc số điện thoại này đã được đăng ký, vui lòng đăng nhập.');
         return;
       }
 
@@ -3871,6 +3973,11 @@ function openAuthPage(mode = 'login', method = 'email') {
           role: 'student',
           pin6,
           securityKey,
+          locked: false,
+          cheatCount: 0,
+          cheatLogs: [],
+          completedCount: 0,
+          avgScore: 0,
           createdAt: Date.now()
         };
         if (!Array.isArray(state.users)) state.users = [];
@@ -3980,26 +4087,37 @@ function openAdminPage() {
 
     <div class="two-col-layout" style="margin-bottom:18px;">
       <div class="panel-card">
-        <h3>1. Quản lý &amp; Cấp quyền tài khoản (${usersList.length})</h3>
-        <div class="doc-list" style="max-height:280px; overflow-y:auto;">
+        <h3>1. Quản lý toàn bộ tài khoản &amp; Chống gian lận (${usersList.length})</h3>
+        <div class="doc-list" style="max-height:320px; overflow-y:auto;">
           ${usersList
-            .map(
-              (u) => `
+            .map((u) => {
+              const isRootAdmin = u.normalizedId === normalizeIdentifier(DEFAULT_ADMIN_EMAIL);
+              const lastLog = Array.isArray(u.cheatLogs) && u.cheatLogs.length ? u.cheatLogs[u.cheatLogs.length - 1] : null;
+              return `
             <div class="doc-item" style="gap:8px; flex-wrap:wrap; align-items:center;">
-              <div style="flex:1; min-width:160px;">
-                <strong style="font-size:0.86rem;">${escapeHtml(u.name)}</strong>
-                <div style="font-size:0.78rem; color:var(--muted);">${escapeHtml(u.identifier)} · ${escapeHtml(u.role)}</div>
+              <div style="flex:1; min-width:180px;">
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <strong style="font-size:0.86rem;">${escapeHtml(u.name)}</strong>
+                  <span class="${u.locked ? 'status-pill-locked' : 'status-pill-active'}">${u.locked ? 'Đã khóa' : 'Hoạt động'}</span>
+                </div>
+                <div style="font-size:0.78rem; color:var(--muted);">${escapeHtml(u.identifier)} · Vai trò: ${escapeHtml(u.role)} · Vi phạm gian lận: <strong>${Number(u.cheatCount) || 0}</strong></div>
+                ${lastLog ? `<div style="font-size:0.74rem; color:#b91c1c;">Gần nhất: ${escapeHtml(lastLog.context)} — ${escapeHtml(lastLog.reason)}</div>` : ''}
               </div>
-              <div style="display:flex; gap:6px; align-items:center;">
-                <select class="form-input admin-user-role-select" data-user-id="${escapeHtml(u.id)}" style="height:34px; width:auto; font-size:0.82rem;">
+              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                <select class="form-input admin-user-role-select" data-user-id="${escapeHtml(u.id)}" style="height:34px; width:auto; font-size:0.82rem;" ${isRootAdmin ? 'disabled' : ''}>
                   <option value="student" ${u.role === 'student' || u.role === 'user' ? 'selected' : ''}>student</option>
                   <option value="moderator" ${u.role === 'moderator' ? 'selected' : ''}>moderator</option>
                   <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>admin</option>
                 </select>
-                <button class="btn-solid-orange admin-save-role-btn" data-user-id="${escapeHtml(u.id)}" type="button" style="height:34px; padding:0 10px; font-size:0.8rem;">Lưu quyền</button>
+                <button class="btn-solid-orange admin-save-role-btn" data-user-id="${escapeHtml(u.id)}" type="button" style="height:34px; padding:0 10px; font-size:0.8rem;" ${isRootAdmin ? 'disabled' : ''}>Lưu quyền</button>
+                ${
+                  isRootAdmin
+                    ? `<span style="font-size:0.74rem; color:var(--muted);">Admin gốc</span>`
+                    : `<button class="btn-outline-orange admin-toggle-lock-btn" data-user-id="${escapeHtml(u.id)}" type="button" style="height:34px; padding:0 10px; font-size:0.8rem; border-color:${u.locked ? '#16a34a' : '#dc2626'}; color:${u.locked ? '#16a34a' : '#dc2626'};">${u.locked ? 'Mở khóa' : 'Khóa tài khoản'}</button>`
+                }
               </div>
-            </div>`
-            )
+            </div>`;
+            })
             .join('')}
         </div>
       </div>
@@ -4201,7 +4319,7 @@ function openAdminPage() {
       const sel = subPageView.querySelector(`.admin-user-role-select[data-user-id="${CSS.escape(uid)}"]`);
       const newRole = sel ? sel.value : 'student';
       const target = (state.users || []).find((u) => String(u.id) === String(uid));
-      if (!target) return;
+      if (!target || target.normalizedId === normalizeIdentifier(DEFAULT_ADMIN_EMAIL)) return;
       target.role = newRole;
       if (state.user && String(state.user.id) === String(uid)) {
         state.user.role = newRole;
@@ -4211,6 +4329,19 @@ function openAdminPage() {
       saveState();
       renderMetrics();
       showToast(`Đã cập nhật quyền của ${target.name} thành ${newRole}.`);
+      openAdminPage();
+    });
+  });
+
+  subPageView.querySelectorAll('.admin-toggle-lock-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const uid = btn.dataset.userId;
+      const target = (state.users || []).find((u) => String(u.id) === String(uid));
+      if (!target || target.normalizedId === normalizeIdentifier(DEFAULT_ADMIN_EMAIL)) return;
+      target.locked = !target.locked;
+      saveState();
+      renderHomeLeaderboard();
+      showToast(target.locked ? `Đã khóa tài khoản ${target.name}.` : `Đã mở khóa tài khoản ${target.name}.`);
       openAdminPage();
     });
   });
