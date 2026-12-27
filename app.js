@@ -5211,9 +5211,35 @@ document.querySelectorAll('.nav-item').forEach((btn) => {
 function runSplashChecks() {
   const splash = document.getElementById('splashScreen');
   if (!splash) return;
-  sessionStorage.setItem('mechdrive_splashed', '1');
-  splash.classList.add('fade-out');
+  const bar = document.getElementById('splashProgressBar');
+  const statusLine = document.getElementById('splashStatusLine');
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let closed = false;
+  const finishSplash = () => {
+    if (closed) return;
+    closed = true;
+    sessionStorage.setItem('mechdrive_splashed', '1');
+    splash.classList.add('fade-out');
+  };
+
+  splash.addEventListener('click', finishSplash, { once: true });
   checkRealConnectivity();
+
+  if (reducedMotion) {
+    if (bar) bar.style.width = '100%';
+    setTimeout(finishSplash, 250);
+    return;
+  }
+
+  requestAnimationFrame(() => {
+    if (bar) bar.style.width = '50%';
+    if (statusLine) statusLine.textContent = 'SYNCING';
+  });
+  setTimeout(() => {
+    if (bar) bar.style.width = '100%';
+    if (statusLine) statusLine.textContent = 'READY';
+  }, 480);
+  setTimeout(finishSplash, 920);
 }
 
 window.addEventListener('online', () => {

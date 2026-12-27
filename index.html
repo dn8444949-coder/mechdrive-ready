@@ -14,39 +14,37 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=18" />
+  <link rel="stylesheet" href="styles.css?v=20" />
 </head>
 <body>
-  <!-- Splash Screen / Loading khi mở app -->
-  <div id="splashScreen" class="splash-screen" role="status" aria-live="polite">
-    <div class="splash-card">
-      <div class="splash-brand">
-        <img src="logo-mdr.jpg" alt="Logo MechDrive Ready" class="brand-logo-img splash-logo-img" />
-        <span class="brand-text splash-title">MechDrive <span>Ready</span></span>
+  <!-- Splash Screen / Bản vẽ kỹ thuật MDR -->
+  <div id="splashScreen" class="splash-screen" role="status" aria-live="polite" title="Nhấn để bỏ qua">
+    <div class="splash-card splash-intro-card">
+      <div class="splash-cad-corner tl" aria-hidden="true"></div>
+      <div class="splash-cad-corner tr" aria-hidden="true"></div>
+      <div class="splash-cad-corner bl" aria-hidden="true"></div>
+      <div class="splash-cad-corner br" aria-hidden="true"></div>
+
+      <div class="splash-logo-stage">
+        <span class="cad-axis cad-axis-h" aria-hidden="true"></span>
+        <span class="cad-axis cad-axis-v" aria-hidden="true"></span>
+        <img src="logo-mdr.jpg" alt="Logo MechDrive Ready" class="splash-logo-hero" />
       </div>
-      <p class="splash-subtitle">Đang khởi động hệ thống học tập &amp; luyện thi...</p>
+
+      <div class="splash-brand-stack">
+        <span class="brand-text splash-title-hero">MECHDRIVE <span>READY</span></span>
+        <p class="splash-subtitle-hero">HỆ THỐNG ĐÀO TẠO &amp; ĐÁNH GIÁ NĂNG LỰC CƠ KHÍ</p>
+      </div>
 
       <div class="splash-progress-track">
         <div id="splashProgressBar" class="splash-progress-bar"></div>
       </div>
 
-      <ul class="splash-checks">
-        <li id="checkNetworkItem" class="splash-check-item">
-          <span class="check-dot"></span>
-          <span class="check-label">Kết nối mạng</span>
-          <strong id="checkNetworkStatus" class="check-value">Đang kiểm tra...</strong>
-        </li>
-        <li id="checkAuthItem" class="splash-check-item">
-          <span class="check-dot"></span>
-          <span class="check-label">Trạng thái đăng nhập</span>
-          <strong id="checkAuthStatus" class="check-value">Đang kiểm tra...</strong>
-        </li>
-        <li id="checkCacheItem" class="splash-check-item">
-          <span class="check-dot"></span>
-          <span class="check-label">Dữ liệu cục bộ</span>
-          <strong id="checkCacheStatus" class="check-value">Đang kiểm tra...</strong>
-        </li>
-      </ul>
+      <div class="splash-spec-table">
+        <span>BUILD v20</span>
+        <span>HYUTE MECH</span>
+        <span id="splashStatusLine">READY</span>
+      </div>
     </div>
   </div>
 
@@ -296,11 +294,11 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="env.js?v=18" defer></script>
+  <script src="env.js?v=20" defer></script>
   <script src="storage.js" defer></script>
   <script src="question-bank.js" defer></script>
   <script src="cert-qr.js" defer></script>
   <script src="syllabus.js" defer></script>
-  <script src="app.js?v=18" defer></script>
+  <script src="app.js?v=20" defer></script>
 </body>
 </html>
