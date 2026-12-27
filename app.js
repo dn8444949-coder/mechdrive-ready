@@ -306,7 +306,7 @@ const CERTIFICATES = [
   { name: 'Chứng chỉ Thiết kế Chi tiết máy', status: 'Chưa mở khóa', date: 'Cần hoàn thành học phần 2', score: '—' }
 ];
 
-const STORAGE_KEY = 'mech_ready_state_v18';
+const STORAGE_KEY = 'mech_ready_state_v19';
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -469,6 +469,8 @@ function showToast(msg) {
 
 let examTimerInterval = null;
 let examMonitorCleanup = null;
+let compExamTimerInterval = null;
+let compExamMonitorCleanup = null;
 
 function clearExamTimer() {
   if (examTimerInterval) {
@@ -484,9 +486,21 @@ function clearExamMonitors() {
   }
 }
 
+function clearCompExamRuntime() {
+  if (compExamTimerInterval) {
+    clearInterval(compExamTimerInterval);
+    compExamTimerInterval = null;
+  }
+  if (typeof compExamMonitorCleanup === 'function') {
+    compExamMonitorCleanup();
+    compExamMonitorCleanup = null;
+  }
+}
+
 function showHome() {
   clearExamTimer();
   clearExamMonitors();
+  clearCompExamRuntime();
   subPageView.classList.add('hidden');
   homeView.classList.remove('hidden');
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -495,6 +509,7 @@ function showHome() {
 function showSubPage(html) {
   clearExamTimer();
   clearExamMonitors();
+  clearCompExamRuntime();
   homeView.classList.add('hidden');
   subPageView.innerHTML = html;
   subPageView.classList.remove('hidden');
@@ -1681,7 +1696,32 @@ function renderHexagonRadarSvg(targets, currents) {
   `;
 }
 
-function getCompetencyExamQuestions(course, dimKey, examIdx) {
+function createSeededRng(seedStr) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < seedStr.length; i++) {
+    h ^= seedStr.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return () => {
+    h += 0x6d2b79f5;
+    let t = Math.imul(h ^ (h >>> 15), 1 | h);
+    t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffleWithRng(arr, rng) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+const COMP_EXAM_CODES = ['101', '202', '303', '404'];
+
+function getCompetencyExamQuestions(course, dimKey, examIdx, examCode = '101') {
   const dim = COMPETENCY_DIMENSIONS.find((d) => d.key === dimKey) || COMPETENCY_DIMENSIONS[0];
   const chapterIdx = Math.floor(Math.max(0, Math.min(29, examIdx)) / 3);
   const examInChapter = (examIdx % 3) + 1;
@@ -1762,21 +1802,25 @@ function getCompetencyExamQuestions(course, dimKey, examIdx) {
   };
   const topicList = chapterTopics[dim.key] || chapterTopics.knowledge;
   const chapterTopic = topicList[chapterIdx % topicList.length];
+  const rng = createSeededRng(`${course.id}:${dim.key}:${examIdx}:${examCode}`);
 
-  return Array.from({ length: 10 }, (_, qIdx) => {
+  const baseItems = Array.from({ length: 10 }, (_, qIdx) => {
     const refTitle = refs[(chapterIdx + qIdx) % refs.length].title;
-    const rawQ = {
-      question: `[${dim.label} · Chương ${chapterIdx + 1} (${chapterTopic}) · Bài ${examInChapter} · Câu ${qIdx + 1}] Trong bối cảnh ngành "${course.title}" (${refTitle}), hành động nào thể hiện đúng chuẩn năng lực?`,
-      options: [
-        `Áp dụng đúng nguyên tắc "${chapterTopic}" và kiểm chứng kết quả thực tế`,
-        `Bỏ qua bước "${chapterTopic}" để rút ngắn thời gian`,
-        'Làm theo cảm tính không cần đối chiếu tiêu chuẩn',
-        'Sao chép kết quả mà không hiểu quy trình'
-      ],
-      answerIndex: 0
+    const opts = [
+      { text: `Áp dụng đúng nguyên tắc "${chapterTopic}" và kiểm chứng kết quả thực tế`, isCorrect: true },
+      { text: `Bỏ qua bước "${chapterTopic}" để rút ngắn thời gian`, isCorrect: false },
+      { text: 'Làm theo cảm tính không cần đối chiếu tiêu chuẩn', isCorrect: false },
+      { text: 'Sao chép kết quả mà không hiểu quy trình', isCorrect: false }
+    ];
+    const shuffledOpts = shuffleWithRng(opts, rng);
+    return {
+      question: `[Mã ${examCode} · ${dim.label} · Chương ${chapterIdx + 1} (${chapterTopic}) · Bài ${examInChapter} · Câu gốc ${qIdx + 1}] Trong bối cảnh ngành "${course.title}" (${refTitle}), hành động nào thể hiện đúng chuẩn năng lực?`,
+      options: shuffledOpts.map((o) => o.text),
+      answerIndex: Math.max(0, shuffledOpts.findIndex((o) => o.isCorrect))
     };
-    return shuffleQuestionOptions(rawQ);
   });
+
+  return shuffleWithRng(baseItems, rng);
 }
 
 function getCompetencyPartStats(courseId) {
@@ -1798,9 +1842,11 @@ function getCompetencyPartStats(courseId) {
   return { stats, currents };
 }
 
-// Module Đánh giá năng lực nghề nghiệp & Khoảng cách kỹ năng (6 phần thi × 10 chương × 3 bài = 180 bài)
-function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowledge', activeExamIdx = 0, selectedJdIds = null) {
+// Module Đánh giá năng lực nghề nghiệp & Khoảng cách kỹ năng (6 phần × 10 chương × 3 bài = 180 bài, 2 chế độ Học / Thi)
+function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowledge', activeExamIdx = 0, selectedJdIds = null, examCode = '101', confirmed = false, compMode = 'study') {
   if (!containerEl) return;
+  clearCompExamRuntime();
+  const safeMode = compMode === 'exam' ? 'exam' : 'study';
   const course = state.courses.find((c) => c.id === courseId) || state.courses[0];
   const jds = getJobPostingsForMajor(course);
   const chosenIds = Array.isArray(selectedJdIds) ? selectedJdIds : jds.slice(0, 3).map((j) => j.id);
@@ -1814,9 +1860,10 @@ function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowl
 
   const safeDimKey = COMPETENCY_DIMENSIONS.some((d) => d.key === activeDimKey) ? activeDimKey : 'knowledge';
   const safeExamIdx = Math.max(0, Math.min(29, Number(activeExamIdx) || 0));
+  const safeCode = COMP_EXAM_CODES.includes(String(examCode)) ? String(examCode) : COMP_EXAM_CODES[0];
   const activeChapterIdx = Math.floor(safeExamIdx / 3);
   const activeDim = COMPETENCY_DIMENSIONS.find((d) => d.key === safeDimKey);
-  const questions = getCompetencyExamQuestions(course, safeDimKey, safeExamIdx);
+  const questions = getCompetencyExamQuestions(course, safeDimKey, safeExamIdx, safeCode);
   const { stats, currents } = getCompetencyPartStats(course.id);
 
   const gaps = COMPETENCY_DIMENSIONS.map((dim) => ({
@@ -1904,30 +1951,126 @@ function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowl
         }).join('')}
       </div>
 
-      <form id="compExamForm">
-        ${questions
-          .map(
-            (q, qIdx) => `
-          <div style="padding:12px 0; border-bottom:1px solid var(--border);">
-            <p style="margin:0 0 8px; font-weight:600; font-size:0.92rem;">Câu ${qIdx + 1}/10: ${escapeHtml(q.question)}</p>
-            ${q.options
-              .map(
-                (opt, oIdx) => `
-              <label class="quiz-option">
-                <input type="radio" name="compQ_${qIdx}" value="${oIdx}" />
-                <span>${escapeHtml(opt)}</span>
-              </label>
-            `
-              )
-              .join('')}
-          </div>
-        `
-          )
-          .join('')}
-        <div style="margin-top:14px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
-          <button class="btn-solid-orange" type="submit">Nộp bài &amp; Cập nhật sơ đồ lục giác</button>
+      <div class="auth-tabs comp-mode-tabs" role="tablist" aria-label="Chế độ Học hoặc Thi" style="margin:12px 0;">
+        <button class="auth-tab comp-mode-btn ${safeMode === 'study' ? 'active' : ''}" data-comp-mode="study" type="button">Phần Học (Ôn luyện)</button>
+        <button class="auth-tab comp-mode-btn ${safeMode === 'exam' ? 'active' : ''}" data-comp-mode="exam" type="button">Phần Thi (Chống gian lận)</button>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin:8px 0;">
+        <h4 style="margin:0;">Phần đang chọn: ${escapeHtml(activeDim.label)} — Chương ${activeChapterIdx + 1} · Bài ${(safeExamIdx % 3) + 1}${safeMode === 'exam' ? ` · <span style="color:var(--orange);">Mã đề ${escapeHtml(safeCode)}</span>` : ' · Chế độ Ôn luyện'}</h4>
+        ${
+          safeMode === 'exam' && confirmed
+            ? `<div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <span id="compTimerDisplay" class="exam-timer-pill" role="timer" aria-live="off">⏱ 03:00</span>
+                <span id="compCheatBadge" class="cheat-badge" style="margin-bottom:0;">Chống gian lận: Bật · Vi phạm: 0/3</span>
+              </div>`
+            : ''
+        }
+      </div>
+
+      ${
+        safeMode === 'study'
+          ? `
+        <div class="panel-card" style="background:var(--bg-soft); margin:10px 0 14px;">
+          <h4 style="margin:0 0 8px;">Kiến thức trọng tâm: ${escapeHtml(activeDim.label)} — Chương ${activeChapterIdx + 1}</h4>
+          <p style="font-size:0.88rem; color:var(--ink); margin:0 0 10px; line-height:1.6;">
+            Ôn tập các nguyên tắc cốt lõi của <strong>${escapeHtml(activeDim.label)}</strong> áp dụng cho ngành <strong>${escapeHtml(course.title)}</strong>. Chế độ Học không giới hạn thời gian và không ghi điểm lên sơ đồ lục giác.
+          </p>
+          ${
+            course.refs && course.refs.length
+              ? `<div style="font-size:0.84rem; margin-bottom:10px;">
+                  <strong>Tài liệu tham khảo liên quan:</strong>
+                  <ul style="margin:6px 0 0 18px; padding:0;">
+                    ${course.refs
+                      .slice(0, 3)
+                      .map((r) => {
+                        const href = safeUrl(r.url);
+                        return href
+                          ? `<li><a href="${escapeHtml(href)}" target="_blank" rel="noopener">${escapeHtml(r.title)}</a></li>`
+                          : `<li>${escapeHtml(r.title)}</li>`;
+                      })
+                      .join('')}
+                  </ul>
+                </div>`
+              : ''
+          }
+          <button id="switchToCompExamBtn" class="btn-outline-orange" type="button" style="height:36px; padding:0 14px; font-size:0.85rem;">Chuyển sang Phần Thi</button>
         </div>
-      </form>
+
+        <form id="compStudyForm">
+          ${questions
+            .map(
+              (q, qIdx) => `
+            <div id="compStudyQ_${qIdx}" style="padding:12px 0; border-bottom:1px solid var(--border);">
+              <p style="margin:0 0 8px; font-weight:600; font-size:0.92rem;">Câu ${qIdx + 1}/10: ${escapeHtml(q.question)}</p>
+              ${q.options
+                .map(
+                  (opt, oIdx) => `
+                <label class="quiz-option">
+                  <input type="radio" name="compStudyQ_${qIdx}" value="${oIdx}" />
+                  <span>${escapeHtml(opt)}</span>
+                </label>
+              `
+                )
+                .join('')}
+              <div id="compStudyAns_${qIdx}" class="hidden" style="font-size:0.82rem; font-weight:600; margin-top:4px;"></div>
+            </div>
+          `
+            )
+            .join('')}
+          <div style="margin-top:14px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+            <button id="checkCompStudyBtn" class="btn-solid-orange" type="button">Kiểm tra đáp án</button>
+            <span id="compStudySummary" style="font-size:0.88rem; font-weight:700;"></span>
+          </div>
+        </form>
+      `
+          : !confirmed
+            ? `
+        <div class="panel-card" style="background:var(--bg-soft); margin-top:10px;">
+          <h4 style="margin:0 0 8px;">Xác nhận vào thi (Chống gian lận)</h4>
+          <p style="font-size:0.86rem; color:var(--muted); margin:0 0 12px;">
+            Phần <strong>${escapeHtml(activeDim.label)}</strong> · Chương ${activeChapterIdx + 1} · Bài ${(safeExamIdx % 3) + 1} · 10 câu (03:00). Chọn mã đề và xác nhận quy chế trước khi bắt đầu.
+          </p>
+          <div class="form-group" style="max-width:260px;">
+            <label for="compExamCodeSelect">Chọn mã đề thi</label>
+            <select id="compExamCodeSelect" class="form-input">
+              ${COMP_EXAM_CODES.map((c) => `<option value="${c}" ${c === safeCode ? 'selected' : ''}>Mã đề ${c}</option>`).join('')}
+            </select>
+          </div>
+          <label style="display:flex; align-items:flex-start; gap:10px; margin-bottom:14px; cursor:pointer; font-size:0.88rem; font-weight:600;">
+            <input id="compConfirmRulesChk" type="checkbox" style="margin-top:3px;" />
+            <span>Tôi đồng ý tuân thủ quy chế chống gian lận (khóa sao chép câu hỏi, cảnh báo rời tab tối đa 3 lần, tự động nộp khi hết giờ).</span>
+          </label>
+          <button id="startCompExamBtn" class="btn-solid-orange" type="button">Xác nhận bắt đầu thi</button>
+        </div>
+      `
+            : `
+        <form id="compExamForm">
+          ${questions
+            .map(
+              (q, qIdx) => `
+            <div style="padding:12px 0; border-bottom:1px solid var(--border);">
+              <p style="margin:0 0 8px; font-weight:600; font-size:0.92rem;">Câu ${qIdx + 1}/10: ${escapeHtml(q.question)}</p>
+              ${q.options
+                .map(
+                  (opt, oIdx) => `
+                <label class="quiz-option">
+                  <input type="radio" name="compQ_${qIdx}" value="${oIdx}" />
+                  <span>${escapeHtml(opt)}</span>
+                </label>
+              `
+                )
+                .join('')}
+            </div>
+          `
+            )
+            .join('')}
+          <div style="margin-top:14px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+            <button id="submitCompExamBtn" class="btn-solid-orange" type="submit">Nộp bài &amp; Cập nhật sơ đồ lục giác</button>
+          </div>
+        </form>
+      `
+      }
     </div>
 
     <div class="two-col-layout">
@@ -1979,7 +2122,7 @@ function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowl
   const getValidJdIds = () => Array.from(containerEl.querySelectorAll('.jd-checkbox:checked')).map((el) => el.value);
 
   containerEl.querySelector('#compMajorSelect').addEventListener('change', (e) => {
-    renderCompetencyModule(containerEl, Number(e.target.value), safeDimKey, 0, null);
+    renderCompetencyModule(containerEl, Number(e.target.value), safeDimKey, 0, null, safeCode, false, safeMode);
   });
 
   containerEl.querySelectorAll('.jd-checkbox').forEach((chk) => {
@@ -1990,71 +2133,223 @@ function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowl
         showToast('Cần giữ từ 3 đến 5 tin tuyển dụng (JD) mục tiêu.');
         return;
       }
-      renderCompetencyModule(containerEl, course.id, safeDimKey, safeExamIdx, checked);
+      renderCompetencyModule(containerEl, course.id, safeDimKey, safeExamIdx, checked, safeCode, false, safeMode);
     });
   });
 
   containerEl.querySelectorAll('.comp-part-card').forEach((btn) => {
     btn.addEventListener('click', () => {
-      renderCompetencyModule(containerEl, course.id, btn.dataset.dimKey, 0, getValidJdIds());
+      renderCompetencyModule(containerEl, course.id, btn.dataset.dimKey, 0, getValidJdIds(), safeCode, false, safeMode);
     });
   });
 
   containerEl.querySelectorAll('.chapter-tab').forEach((btn) => {
     btn.addEventListener('click', () => {
       const ch = Number(btn.dataset.chIdx);
-      renderCompetencyModule(containerEl, course.id, safeDimKey, ch * 3, getValidJdIds());
+      renderCompetencyModule(containerEl, course.id, safeDimKey, ch * 3, getValidJdIds(), safeCode, false, safeMode);
     });
   });
 
   containerEl.querySelectorAll('.comp-exam-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      renderCompetencyModule(containerEl, course.id, safeDimKey, Number(btn.dataset.exIdx), getValidJdIds());
+      renderCompetencyModule(containerEl, course.id, safeDimKey, Number(btn.dataset.exIdx), getValidJdIds(), safeCode, false, safeMode);
     });
   });
 
-  containerEl.querySelector('#compExamForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    let correct = 0;
-    let answered = 0;
-    questions.forEach((q, qIdx) => {
-      const sel = containerEl.querySelector(`input[name="compQ_${qIdx}"]:checked`);
-      if (sel) {
-        answered++;
-        if (Number(sel.value) === q.answerIndex) correct++;
-      }
+  containerEl.querySelectorAll('.comp-mode-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      clearCompExamRuntime();
+      renderCompetencyModule(containerEl, course.id, safeDimKey, safeExamIdx, getValidJdIds(), safeCode, false, btn.dataset.compMode);
     });
-    if (answered === 0) {
-      showToast('Vui lòng chọn ít nhất 1 đáp án trước khi nộp.');
-      return;
-    }
-    const score100 = Math.round((correct / 10) * 100);
-    if (!state.competencyExamScores) state.competencyExamScores = {};
-    if (!state.competencyExamScores[course.id]) state.competencyExamScores[course.id] = {};
-    if (!state.competencyExamScores[course.id][safeDimKey]) state.competencyExamScores[course.id][safeDimKey] = {};
-    state.competencyExamScores[course.id][safeDimKey][safeExamIdx] = score100;
+  });
 
-    if (getRole() !== 'guest') {
-      state.pendingAttempts.push({
-        id: crypto.randomUUID ? crypto.randomUUID() : `comp-${Date.now()}`,
-        courseId: course.id,
-        courseTitle: `${course.title} (${activeDim.label} · Ch.${activeChapterIdx + 1} Bài ${(safeExamIdx % 3) + 1})`,
-        type: 'Đánh giá NL',
-        note: `Đúng ${correct}/10 câu (${score100}/100)`,
-        score: Math.round((score100 / 10) * 10) / 10,
-        status: 'pending',
-        client_updated_at: Date.now(),
-        updatedAt: 'Vừa xong'
+  if (safeMode === 'study') {
+    const switchBtn = containerEl.querySelector('#switchToCompExamBtn');
+    if (switchBtn) {
+      switchBtn.addEventListener('click', () => {
+        clearCompExamRuntime();
+        renderCompetencyModule(containerEl, course.id, safeDimKey, safeExamIdx, getValidJdIds(), safeCode, false, 'exam');
       });
     }
-    saveState();
-    renderMetrics();
-    if (getRole() !== 'guest' && state.isOnline) {
-      await syncPending();
+    const checkStudyBtn = containerEl.querySelector('#checkCompStudyBtn');
+    if (checkStudyBtn) {
+      checkStudyBtn.addEventListener('click', () => {
+        let correct = 0;
+        questions.forEach((q, qIdx) => {
+          const sel = containerEl.querySelector(`input[name="compStudyQ_${qIdx}"]:checked`);
+          const ansEl = containerEl.querySelector(`#compStudyAns_${qIdx}`);
+          if (!ansEl) return;
+          const isRight = sel && Number(sel.value) === q.answerIndex;
+          if (isRight) correct++;
+          ansEl.classList.remove('hidden');
+          ansEl.style.color = isRight ? '#15803d' : '#b45309';
+          ansEl.textContent = isRight
+            ? '✓ Chính xác!'
+            : `✗ Đáp án đúng: ${q.options[q.answerIndex]}`;
+        });
+        const sumEl = containerEl.querySelector('#compStudySummary');
+        if (sumEl) sumEl.textContent = `Ôn luyện: Đúng ${correct}/${questions.length} câu (chưa tính vào điểm chính thức).`;
+      });
     }
-    showToast(`Đã chấm ${activeDim.label} (Chương ${activeChapterIdx + 1} - Bài ${(safeExamIdx % 3) + 1}): ${score100}/100.`);
-    renderCompetencyModule(containerEl, course.id, safeDimKey, safeExamIdx, getValidJdIds());
-  });
+  } else if (!confirmed) {
+    const codeSelect = containerEl.querySelector('#compExamCodeSelect');
+    const startBtn = containerEl.querySelector('#startCompExamBtn');
+    if (startBtn) {
+      startBtn.addEventListener('click', () => {
+        const chk = containerEl.querySelector('#compConfirmRulesChk');
+        if (!chk || !chk.checked) {
+          showToast('Vui lòng tick xác nhận đồng ý quy chế chống gian lận.');
+          return;
+        }
+        const chosenCode = codeSelect ? codeSelect.value : safeCode;
+        renderCompetencyModule(containerEl, course.id, safeDimKey, safeExamIdx, getValidJdIds(), chosenCode, true, 'exam');
+      });
+    }
+  } else {
+    let compRemaining = 180;
+    let compCheatWarnings = 0;
+    let compLocked = false;
+    const compTimerEl = containerEl.querySelector('#compTimerDisplay');
+    const compCheatEl = containerEl.querySelector('#compCheatBadge');
+    const compFormEl = containerEl.querySelector('#compExamForm');
+    const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+
+    const lockCompExam = () => {
+      compLocked = true;
+      containerEl.querySelectorAll('input[name^="compQ_"]').forEach((el) => {
+        el.disabled = true;
+      });
+      const subBtn = containerEl.querySelector('#submitCompExamBtn');
+      if (subBtn) subBtn.disabled = true;
+    };
+
+    const submitCompExam = async (isAuto = false) => {
+      if (!isAuto && compLocked) {
+        showToast('Bài thi đã bị khóa do vi phạm quy chế.');
+        return;
+      }
+      let correct = 0;
+      let answered = 0;
+      questions.forEach((q, qIdx) => {
+        const sel = containerEl.querySelector(`input[name="compQ_${qIdx}"]:checked`);
+        if (sel) {
+          answered++;
+          if (Number(sel.value) === q.answerIndex) correct++;
+        }
+      });
+      if (!isAuto && answered === 0) {
+        showToast('Vui lòng chọn ít nhất 1 đáp án trước khi nộp.');
+        return;
+      }
+      clearCompExamRuntime();
+      const score100 = Math.round((correct / 10) * 100);
+      if (!state.competencyExamScores) state.competencyExamScores = {};
+      if (!state.competencyExamScores[course.id]) state.competencyExamScores[course.id] = {};
+      if (!state.competencyExamScores[course.id][safeDimKey]) state.competencyExamScores[course.id][safeDimKey] = {};
+      state.competencyExamScores[course.id][safeDimKey][safeExamIdx] = score100;
+
+      if (getRole() !== 'guest') {
+        state.pendingAttempts.push({
+          id: crypto.randomUUID ? crypto.randomUUID() : `comp-${Date.now()}`,
+          courseId: course.id,
+          courseTitle: `${course.title} (${activeDim.label} · Ch.${activeChapterIdx + 1} Bài ${(safeExamIdx % 3) + 1} · Mã ${safeCode})`,
+          type: 'Đánh giá NL',
+          note: `Mã đề ${safeCode} · Đúng ${correct}/10 câu (${score100}/100) · Vi phạm: ${compCheatWarnings}/3`,
+          score: Math.round((score100 / 10) * 10) / 10,
+          examCode: safeCode,
+          cheatWarnings: compCheatWarnings,
+          status: 'pending',
+          client_updated_at: Date.now(),
+          updatedAt: 'Vừa xong'
+        });
+      }
+      saveState();
+      renderMetrics();
+      if (getRole() !== 'guest' && state.isOnline) {
+        await syncPending();
+      }
+      showToast(`Đã chấm ${activeDim.label} (Mã ${safeCode}): ${score100}/100 · Vi phạm: ${compCheatWarnings}/3.`);
+      renderCompetencyModule(containerEl, course.id, safeDimKey, safeExamIdx, getValidJdIds(), safeCode, false, 'exam');
+    };
+
+    let lastCompViolation = 0;
+    const recordCompViolation = async (reason) => {
+      if (compLocked) return;
+      const now = Date.now();
+      if (now - lastCompViolation < 800) return;
+      lastCompViolation = now;
+      compCheatWarnings = Math.min(3, compCheatWarnings + 1);
+      if (compCheatEl) {
+        compCheatEl.textContent = `Chống gian lận: Bật · Vi phạm: ${compCheatWarnings}/3`;
+        compCheatEl.classList.add('warn');
+      }
+      if (compCheatWarnings >= 3) {
+        clearCompExamRuntime();
+        lockCompExam();
+        await submitCompExam(true);
+        showToast('Vi phạm chống gian lận 3/3! Bài thi năng lực đã tự động khóa & nộp.');
+      } else {
+        showToast(`Cảnh báo gian lận (${compCheatWarnings}/3): ${reason}`);
+      }
+    };
+
+    const onCompVis = () => {
+      if (document.hidden) recordCompViolation('Bạn vừa chuyển tab/ẩn trình duyệt.');
+    };
+    const onCompBlur = () => {
+      recordCompViolation('Bạn vừa rời khỏi cửa sổ làm bài.');
+    };
+    const onCompKey = (e) => {
+      const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+      const isInput = tag === 'INPUT' || tag === 'TEXTAREA';
+      if (!isInput && (e.key === 'F12' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c'))) {
+        e.preventDefault();
+        showToast('Không được phép sao chép hoặc mở DevTools trong khi thi.');
+      }
+    };
+    const onCompBlock = (e) => {
+      e.preventDefault();
+      showToast('Chế độ chống gian lận: không cho phép sao chép câu hỏi.');
+    };
+
+    document.addEventListener('visibilitychange', onCompVis);
+    window.addEventListener('blur', onCompBlur);
+    document.addEventListener('keydown', onCompKey);
+    if (compFormEl) {
+      compFormEl.addEventListener('contextmenu', onCompBlock);
+      compFormEl.addEventListener('copy', onCompBlock);
+      compFormEl.addEventListener('cut', onCompBlock);
+      compFormEl.addEventListener('submit', (e) => {
+        e.preventDefault();
+        submitCompExam(false);
+      });
+    }
+
+    compExamMonitorCleanup = () => {
+      document.removeEventListener('visibilitychange', onCompVis);
+      window.removeEventListener('blur', onCompBlur);
+      document.removeEventListener('keydown', onCompKey);
+      if (compFormEl) {
+        compFormEl.removeEventListener('contextmenu', onCompBlock);
+        compFormEl.removeEventListener('copy', onCompBlock);
+        compFormEl.removeEventListener('cut', onCompBlock);
+      }
+    };
+
+    compExamTimerInterval = setInterval(async () => {
+      compRemaining = Math.max(0, compRemaining - 1);
+      if (compTimerEl) {
+        compTimerEl.textContent = `⏱ ${fmt(compRemaining)}`;
+        compTimerEl.classList.toggle('urgent', compRemaining <= 30);
+      }
+      if (compRemaining === 0) {
+        clearCompExamRuntime();
+        lockCompExam();
+        await submitCompExam(true);
+        showToast(`Hết giờ 03:00 (Mã ${safeCode})! Hệ thống đã tự động nộp bài.`);
+      }
+    }, 1000);
+  }
 
   containerEl.querySelector('#compOpenCourseBtn').addEventListener('click', () => openCoursePage(course.id));
   containerEl.querySelector('#compOpenExamBtn').addEventListener('click', () => openExamPage(course.id, 0, false));
