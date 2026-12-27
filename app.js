@@ -1692,7 +1692,6 @@ function computeCertificates() {
 // Trang Chứng chỉ (Normal Page)
 function openCertificatesPage() {
   const certs = computeCertificates();
-  const savedMcq = (state.draftMcqAnswers && state.draftMcqAnswers[draftKey]) || {};
 
   showSubPage(`
     <div class="subpage-topbar">
@@ -2546,7 +2545,6 @@ function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowl
 
 function openCompetencyPage(courseId = 1) {
   syncNavActive('competency');
-  const savedMcq = (state.draftMcqAnswers && state.draftMcqAnswers[draftKey]) || {};
 
   showSubPage(`
     <div class="subpage-topbar">
@@ -2565,8 +2563,6 @@ function openAuthPage(mode = 'login', method = 'email') {
   const isRegister = mode === 'register';
   const isForgot = mode === 'forgot';
   const rememberedId = localStorage.getItem('mechdrive_remember_id') || '';
-
-  const savedMcq = (state.draftMcqAnswers && state.draftMcqAnswers[draftKey]) || {};
 
   showSubPage(`
     <div class="subpage-topbar">
@@ -3060,7 +3056,6 @@ function openAdminPage() {
     return;
   }
   const attemptsList = state.pendingAttempts.slice(-10).reverse();
-  const savedMcq = (state.draftMcqAnswers && state.draftMcqAnswers[draftKey]) || {};
 
   showSubPage(`
     <div class="subpage-topbar">
@@ -3329,7 +3324,6 @@ function openProfilePage() {
     return;
   }
   const pendingCount = state.pendingAttempts.filter((a) => a.status === 'pending').length;
-  const savedMcq = (state.draftMcqAnswers && state.draftMcqAnswers[draftKey]) || {};
 
   showSubPage(`
     <div class="subpage-topbar">
