@@ -306,7 +306,7 @@ const CERTIFICATES = [
   { name: 'Chứng chỉ Thiết kế Chi tiết máy', status: 'Chưa mở khóa', date: 'Cần hoàn thành học phần 2', score: '—' }
 ];
 
-const STORAGE_KEY = 'mech_ready_state_v20';
+const STORAGE_KEY = 'mech_ready_state_v21';
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -386,6 +386,8 @@ function loadState() {
       if (!parsed.careerAssessments) parsed.careerAssessments = [];
       if (!parsed.competencyExamScores) parsed.competencyExamScores = {};
       if (!parsed.draftMcqAnswers) parsed.draftMcqAnswers = {};
+      if (!parsed.feedbackReports) parsed.feedbackReports = [];
+      if (!parsed.errorLogs) parsed.errorLogs = [];
       if (parsed.user?.role === 'admin' && !parsed.user?.accessToken && !sessionStorage.getItem('mechdrive_admin_session')) {
         parsed.user.role = 'user';
       }
@@ -413,7 +415,9 @@ function loadState() {
     draftMcqAnswers: {},
     completedExercises: {},
     careerAssessments: [],
-    competencyExamScores: {}
+    competencyExamScores: {},
+    feedbackReports: [],
+    errorLogs: []
   };
 }
 
@@ -427,6 +431,32 @@ let sortBy = 'default';
 let uiStatus = 'ready'; // 'ready' | 'loading' | 'error' | 'empty'
 let showAll = false;
 const PAGE_SIZE = 4;
+
+function recordRuntimeError(message, source = '') {
+  try {
+    if (!state.errorLogs) state.errorLogs = [];
+    state.errorLogs.push({
+      message: String(message || 'Unknown error').slice(0, 240),
+      source: String(source || '').slice(0, 120),
+      at: new Date().toISOString()
+    });
+    if (state.errorLogs.length > 30) {
+      state.errorLogs = state.errorLogs.slice(-30);
+    }
+    saveState();
+  } catch {
+    // ignore
+  }
+}
+
+window.onerror = (msg, src, line) => {
+  recordRuntimeError(msg, `${src || ''}:${line || 0}`);
+};
+
+window.addEventListener('unhandledrejection', (e) => {
+  const reason = e && e.reason ? e.reason.message || String(e.reason) : 'Unhandled Promise Rejection';
+  recordRuntimeError(reason, 'unhandledrejection');
+});
 
 function saveState() {
   try {
@@ -829,8 +859,6 @@ function openCoursePage(courseId) {
   const course = state.courses.find((c) => c.id === courseId);
   if (!course) return;
 
-  const savedMcq = (state.draftMcqAnswers && state.draftMcqAnswers[draftKey]) || {};
-
   showSubPage(`
     <div class="subpage-topbar">
       <button id="backHomeBtn" class="back-btn" type="button">← Quay lại danh sách</button>
@@ -882,8 +910,16 @@ function openCoursePage(courseId) {
         <h3>Thông tin học phần</h3>
         <p style="color:var(--muted); line-height:1.6; margin:0 0 14px;">${escapeHtml(course.desc)}</p>
         <p style="margin:0 0 8px;"><strong>Tiến độ hiện tại:</strong> ${course.progress}%</p>
-        <p style="margin:0 0 16px;"><strong>Trạng thái lưu trữ:</strong> ${course.downloaded ? 'Đã tải về bộ nhớ máy' : 'Chưa tải về máy'}</p>
-        <button id="goExamBtn2" class="btn-solid-orange" type="button" style="width:100%;">Làm bài trắc nghiệm &amp; tự luận</button>
+        <p style="margin:0 0 12px;"><strong>Trạng thái lưu trữ:</strong> ${course.downloaded ? 'Đã tải về bộ nhớ máy' : 'Chưa tải về máy'}</p>
+        <p style="font-size:0.78rem; color:var(--muted); margin:0 0 14px; line-height:1.5;">
+          Nguồn tham khảo: Các liên kết <code>thuvienso.hyute.edu.vn</code> thuộc bản quyền Thư viện số Trường ĐH Công nghệ Kỹ thuật Hưng Yên (HYUTE).
+        </p>
+        <button id="goExamBtn2" class="btn-solid-orange" type="button" style="width:100%; margin-bottom:10px;">Làm bài trắc nghiệm &amp; tự luận</button>
+        <button id="toggleCourseFeedbackBtn" class="btn-secondary" type="button" style="width:100%;">Báo lỗi câu hỏi / Góp ý</button>
+        <form id="courseFeedbackForm" class="hidden" style="margin-top:12px;">
+          <textarea id="courseFeedbackInput" class="essay-area" style="min-height:80px;" placeholder="Nhập nội dung góp ý hoặc báo lỗi tài liệu..."></textarea>
+          <button class="btn-solid-orange" type="submit" style="margin-top:8px; height:34px; padding:0 12px; font-size:0.82rem;">Gửi báo lỗi</button>
+        </form>
       </div>
     </div>
   `);
@@ -891,6 +927,29 @@ function openCoursePage(courseId) {
   document.getElementById('backHomeBtn').addEventListener('click', showHome);
   document.getElementById('goExamBtn').addEventListener('click', () => openExamPage(course.id));
   document.getElementById('goExamBtn2').addEventListener('click', () => openExamPage(course.id));
+  document.getElementById('toggleCourseFeedbackBtn').addEventListener('click', () => {
+    document.getElementById('courseFeedbackForm').classList.toggle('hidden');
+  });
+  document.getElementById('courseFeedbackForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const mod = moderateContent(document.getElementById('courseFeedbackInput').value, { maxLength: 600 });
+    if (!mod.ok) {
+      showToast(mod.reason);
+      return;
+    }
+    if (!state.feedbackReports) state.feedbackReports = [];
+    state.feedbackReports.push({
+      id: `fb-${Date.now()}`,
+      target: course.title,
+      message: mod.sanitized,
+      user: state.user?.name || 'Khách',
+      at: new Date().toISOString()
+    });
+    saveState();
+    e.target.reset();
+    e.target.classList.add('hidden');
+    showToast('Cảm ơn bạn! Góp ý đã được ghi nhận.');
+  });
 
   document.getElementById('downloadCourseBtn').addEventListener('click', async () => {
     if (!course.downloaded && !state.isOnline) {
@@ -1244,7 +1303,12 @@ function openExamPage(courseId = 1, exerciseIdx = 0, confirmed = false) {
         <div class="exam-q-nav">
           ${questions.map((_, idx) => `<button class="exam-q-chip" data-q="${idx}" type="button">${idx + 1}</button>`).join('')}
         </div>
-        <button id="examSyncBtn" class="btn-secondary" type="button" style="width:100%;">Đồng bộ bài làm lên Cloud</button>
+        <button id="examSyncBtn" class="btn-secondary" type="button" style="width:100%; margin-bottom:8px;">Đồng bộ bài làm lên Cloud</button>
+        <button id="toggleExamFeedbackBtn" class="btn-outline-orange" type="button" style="width:100%; height:36px; font-size:0.82rem;">Báo lỗi câu hỏi / Góp ý</button>
+        <form id="examFeedbackForm" class="hidden" style="margin-top:10px;">
+          <textarea id="examFeedbackInput" class="essay-area" style="min-height:74px;" placeholder="Mô tả câu hỏi lỗi hoặc góp ý..."></textarea>
+          <button class="btn-solid-orange" type="submit" style="margin-top:6px; height:32px; padding:0 12px; font-size:0.8rem;">Gửi góp ý</button>
+        </form>
 
         <div class="competency-box">
           <div style="font-weight:700; margin-bottom:6px;">Năng lực tổng quát sinh viên</div>
@@ -1573,6 +1637,29 @@ function openExamPage(courseId = 1, exerciseIdx = 0, confirmed = false) {
   });
 
   document.getElementById('examSyncBtn').addEventListener('click', syncPending);
+  document.getElementById('toggleExamFeedbackBtn').addEventListener('click', () => {
+    document.getElementById('examFeedbackForm').classList.toggle('hidden');
+  });
+  document.getElementById('examFeedbackForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const mod = moderateContent(document.getElementById('examFeedbackInput').value, { maxLength: 600 });
+    if (!mod.ok) {
+      showToast(mod.reason);
+      return;
+    }
+    if (!state.feedbackReports) state.feedbackReports = [];
+    state.feedbackReports.push({
+      id: `fb-${Date.now()}`,
+      target: `${course.title} (${currentEx.label})`,
+      message: mod.sanitized,
+      user: state.user?.name || 'Khách',
+      at: new Date().toISOString()
+    });
+    saveState();
+    e.target.reset();
+    e.target.classList.add('hidden');
+    showToast('Đã gửi báo lỗi câu hỏi / góp ý.');
+  });
 }
 
 function computeCertificates() {
@@ -2601,6 +2688,10 @@ function openAuthPage(mode = 'login', method = 'email') {
               <button class="pw-toggle-btn" data-target="regConfirmPassword" type="button" aria-label="Hiện hoặc ẩn mật khẩu">Hiện</button>
             </div>
           </div>
+          <label class="auth-check-row" style="margin-bottom:14px; align-items:flex-start;">
+            <input id="regConsentChk" type="checkbox" style="margin-top:3px;" />
+            <span>Tôi đồng ý với <button id="regOpenPrivacyBtn" type="button" style="border:none; background:transparent; color:var(--orange); font-weight:600; cursor:pointer; padding:0; text-decoration:underline;">Chính sách bảo mật &amp; Điều khoản sử dụng (Nghị định 13/2023/NĐ-CP)</button></span>
+          </label>
           <button class="btn-solid-orange" type="submit" style="width:100%;">Tạo tài khoản &amp; Đăng nhập</button>
         </form>
       `
@@ -2818,11 +2909,19 @@ function openAuthPage(mode = 'login', method = 'email') {
     });
   });
 
+  const regPrivacyBtn = document.getElementById('regOpenPrivacyBtn');
+  if (regPrivacyBtn) regPrivacyBtn.addEventListener('click', openPrivacyPage);
+
   const registerForm = document.getElementById('registerForm');
   if (registerForm) {
     registerForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       setAuthError('');
+      const consentChk = document.getElementById('regConsentChk');
+      if (!consentChk || !consentChk.checked) {
+        setAuthError('Vui lòng đồng ý với Chính sách bảo mật & Điều khoản sử dụng (NĐ 13/2023/NĐ-CP).');
+        return;
+      }
       const nameMod = moderateContent(document.getElementById('regName').value, { maxLength: 80 });
       if (!nameMod.ok) {
         setAuthError(nameMod.reason);
@@ -3047,6 +3146,44 @@ function openAdminPage() {
             )
             .join('')}
         </div>`
+        }
+      </div>
+    </div>
+
+    <div class="two-col-layout" style="margin-top:18px;">
+      <div class="panel-card">
+        <h3>Báo lỗi câu hỏi &amp; Góp ý (${(state.feedbackReports || []).length})</h3>
+        ${
+          (state.feedbackReports || []).length === 0
+            ? `<p style="font-size:0.85rem; color:var(--muted); margin:0;">Chưa có báo lỗi hoặc góp ý nào.</p>`
+            : `<div class="doc-list">${state.feedbackReports
+                .slice(-8)
+                .reverse()
+                .map(
+                  (f) => `<div class="doc-item" style="flex-direction:column; align-items:flex-start; gap:4px;">
+                    <span style="font-size:0.84rem;"><strong>${escapeHtml(f.target)}</strong> · ${escapeHtml(f.user)}</span>
+                    <span style="font-size:0.82rem; color:var(--muted);">${escapeHtml(f.message)}</span>
+                  </div>`
+                )
+                .join('')}</div>`
+        }
+      </div>
+
+      <div class="panel-card">
+        <h3>Nhật ký lỗi hệ thống (${(state.errorLogs || []).length}/30)</h3>
+        ${
+          (state.errorLogs || []).length === 0
+            ? `<p style="font-size:0.85rem; color:var(--muted); margin:0;">Chưa ghi nhận lỗi runtime nào.</p>`
+            : `<div class="doc-list">${state.errorLogs
+                .slice(-8)
+                .reverse()
+                .map(
+                  (err) => `<div class="doc-item" style="flex-direction:column; align-items:flex-start; gap:4px;">
+                    <span style="font-size:0.82rem; color:#b91c1c;"><strong>${escapeHtml(err.message)}</strong></span>
+                    <span style="font-size:0.76rem; color:var(--muted);">${escapeHtml(err.source)} · ${escapeHtml(err.at)}</span>
+                  </div>`
+                )
+                .join('')}</div>`
         }
       </div>
     </div>
@@ -3281,7 +3418,9 @@ function openProfilePage() {
           <button id="deleteMyDataBtn" class="btn-outline-orange" type="button" style="height:36px; padding:0 12px; font-size:0.82rem;">Xóa toàn bộ dữ liệu cá nhân</button>
         </div>
 
-        <details style="margin-top:8px;">
+        ${
+          role === 'admin'
+            ? `<details style="margin-top:8px;">
           <summary style="cursor:pointer; font-size:0.86rem; font-weight:600; color:var(--navy);">Cài đặt nâng cao: Kết nối Lưu trữ đám mây</summary>
           <form id="supabaseConfigForm" style="margin-top:12px;">
             <div class="form-group">
@@ -3294,7 +3433,9 @@ function openProfilePage() {
             </div>
             <button class="btn-secondary" type="submit">Lưu cấu hình Cloud</button>
           </form>
-        </details>
+        </details>`
+            : ''
+        }
       </div>
     </div>
   `);
@@ -3370,15 +3511,18 @@ function openProfilePage() {
       }
     });
 
-    document.getElementById('supabaseConfigForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      try {
-        window.MechDriveStorage.saveSupabaseConfig(urlEl.value, keyEl.value);
-        showToast('Đã lưu cấu hình Cloud.');
-      } catch (err) {
-        showToast(err.message || 'Cấu hình Cloud URL không hợp lệ.');
-      }
-    });
+    const sbForm = document.getElementById('supabaseConfigForm');
+    if (sbForm) {
+      sbForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        try {
+          window.MechDriveStorage.saveSupabaseConfig(urlEl.value, keyEl.value);
+          showToast('Đã lưu cấu hình Cloud.');
+        } catch (err) {
+          showToast(err.message || 'Cấu hình Cloud URL không hợp lệ.');
+        }
+      });
+    }
   }
 
   document.getElementById('exportMyDataBtn').addEventListener('click', () => {
@@ -3444,6 +3588,8 @@ function openPrivacyPage() {
       <p>Bạn có toàn quyền xem, xuất dữ liệu dạng JSON hoặc xóa toàn bộ dữ liệu cá nhân bất kỳ lúc nào tại mục <strong>Hồ sơ &amp; Đồng bộ</strong>.</p>
       <h3>3. Bảo mật &amp; Lưu trữ</h3>
       <p>Dữ liệu ảnh được nén và lưu cục bộ trong IndexedDB; mật khẩu không bao giờ được lưu dưới dạng văn bản thuần trên trình duyệt.</p>
+      <h3>4. Nguồn học liệu &amp; Bản quyền HYUTE</h3>
+      <p>Các liên kết tài liệu tham khảo (<code>thuvienso.hyute.edu.vn</code>) thuộc quyền sở hữu của <strong>Trường Đại học Công nghệ Kỹ thuật Hưng Yên (HYUTE)</strong> và được dẫn nguồn phục vụ mục đích học tập, tra cứu.</p>
     </div>
   `);
   document.getElementById('backHomePrivacyBtn').addEventListener('click', showHome);
@@ -3674,46 +3820,10 @@ document.querySelectorAll('.nav-item').forEach((btn) => {
 
 function runSplashChecks() {
   const splash = document.getElementById('splashScreen');
-  const bar = document.getElementById('splashProgressBar');
-  const netItem = document.getElementById('checkNetworkItem');
-  const netStatus = document.getElementById('checkNetworkStatus');
-  const authItem = document.getElementById('checkAuthItem');
-  const authStatus = document.getElementById('checkAuthStatus');
-  const cacheItem = document.getElementById('checkCacheItem');
-  const cacheStatus = document.getElementById('checkCacheStatus');
-
   if (!splash) return;
-
-  if (sessionStorage.getItem('mechdrive_splashed') === '1') {
-    splash.classList.add('fade-out');
-    checkRealConnectivity();
-    return;
-  }
-
-  splash.classList.remove('fade-out');
-  bar.style.width = '30%';
-  [netItem, authItem, cacheItem].forEach((el) => el.classList.remove('ok', 'warn'));
-  netStatus.textContent = 'Đang kiểm tra...';
-  authStatus.textContent = 'Đang kiểm tra...';
-  cacheStatus.textContent = 'Đang kiểm tra...';
-
-  setTimeout(() => {
-    checkRealConnectivity();
-    const loggedIn = Boolean(state.user && state.user.loggedIn);
-    const downloadedCount = state.courses.filter((c) => c.downloaded).length;
-    netItem.classList.add(state.isOnline ? 'ok' : 'warn');
-    netStatus.textContent = state.isOnline ? 'Online' : 'Offline (Cục bộ)';
-    authItem.classList.add(loggedIn ? 'ok' : 'warn');
-    authStatus.textContent = loggedIn ? `Đã đăng nhập (${state.user.studentId})` : 'Chưa đăng nhập';
-    cacheItem.classList.add('ok');
-    cacheStatus.textContent = `${downloadedCount} gói sẵn sàng`;
-    bar.style.width = '100%';
-  }, 60);
-
-  setTimeout(() => {
-    sessionStorage.setItem('mechdrive_splashed', '1');
-    splash.classList.add('fade-out');
-  }, 140);
+  sessionStorage.setItem('mechdrive_splashed', '1');
+  splash.classList.add('fade-out');
+  checkRealConnectivity();
 }
 
 window.addEventListener('online', () => {

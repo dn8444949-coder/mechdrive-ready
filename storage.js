@@ -200,12 +200,21 @@
   }
 
   function getSupabaseConfig() {
+    const env = global.MECHDRIVE_ENV || {};
+    const envUrl = typeof env.SUPABASE_URL === 'string' ? env.SUPABASE_URL.trim() : '';
+    const envKey = typeof env.SUPABASE_ANON_KEY === 'string' ? env.SUPABASE_ANON_KEY.trim() : '';
+    let stored = { url: '', anonKey: '', accessToken: '' };
     try {
       const raw = localStorage.getItem(SUPABASE_CFG_KEY);
-      return raw ? JSON.parse(raw) : { url: '', anonKey: '', accessToken: '' };
+      if (raw) stored = JSON.parse(raw) || stored;
     } catch {
-      return { url: '', anonKey: '', accessToken: '' };
+      // ignore
     }
+    return {
+      url: envUrl || (stored.url || '').trim(),
+      anonKey: envKey || (stored.anonKey || '').trim(),
+      accessToken: (stored.accessToken || '').trim()
+    };
   }
 
   function saveSupabaseConfig(url, anonKey, accessToken = '') {

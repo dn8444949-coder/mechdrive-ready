@@ -56,15 +56,70 @@ create table if not exists public.attempts (
   server_updated_at timestamptz not null default now()
 );
 
+-- 5. Bảng courses (danh mục ngành học)
+create table if not exists public.courses (
+  id int primary key,
+  title text not null,
+  category text not null,
+  description text not null default '',
+  category_url text not null default '',
+  version text not null default 'v1.0',
+  keywords jsonb not null default '[]'::jsonb,
+  refs jsonb not null default '[]'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- 6. Bảng certificates (chứng chỉ hoàn thành)
+create table if not exists public.certificates (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.users(id) on delete cascade,
+  course_id int not null,
+  title text not null,
+  score numeric(5,2),
+  status text not null default 'pending' check (status in ('pending', 'issued', 'revoked')),
+  issued_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+-- 7. Bảng admin_logs (nhật ký quản trị)
+create table if not exists public.admin_logs (
+  id uuid primary key default gen_random_uuid(),
+  admin_id uuid references public.users(id) on delete set null,
+  action text not null,
+  target_type text not null default '',
+  target_id text not null default '',
+  details jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+
+-- 8. Bảng feedback_reports (báo lỗi câu hỏi & góp ý)
+create table if not exists public.feedback_reports (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references public.users(id) on delete set null,
+  course_id int,
+  question_id uuid references public.questions(id) on delete set null,
+  category text not null default 'bug' check (category in ('bug', 'question_error', 'suggestion')),
+  message text not null,
+  status text not null default 'open' check (status in ('open', 'reviewed', 'resolved')),
+  created_at timestamptz not null default now()
+);
+
 create index if not exists idx_materials_course on public.materials(course_id);
 create index if not exists idx_questions_course on public.questions(course_id);
 create index if not exists idx_attempts_user_time on public.attempts(user_id, client_updated_at asc);
+create index if not exists idx_certificates_user on public.certificates(user_id);
+create index if not exists idx_feedback_status on public.feedback_reports(status, created_at desc);
 
 -- Bật Row-Level Security (RLS)
 alter table public.users enable row level security;
 alter table public.materials enable row level security;
 alter table public.questions enable row level security;
 alter table public.attempts enable row level security;
+alter table public.courses enable row level security;
+alter table public.certificates enable row level security;
+alter table public.admin_logs enable row level security;
+alter table public.feedback_reports enable row level security;
 
 -- Trigger tự động tạo hồ sơ public.users khi có tài khoản mới trong auth.users
 create or replace function public.handle_new_user()
@@ -222,10 +277,83 @@ drop policy if exists "Users insert own attempts" on public.attempts;
 create policy "Users insert own attempts" on public.attempts
   for insert with check (auth.uid() = user_id and score is null);
 
--- Storage bucket cho ảnh bài tự luận (riêng tư theo auth.uid())
+-- Chính sách RLS cho courses, certificates, admin_logs, feedback_reports
+drop policy if exists "Public read courses" on public.courses;
+create policy "Public read courses" on public.courses for select using (true);
+
+drop policy if exists "Admins manage courses" on public.courses;
+create policy "Admins manage courses" on public.courses
+  for all to authenticated
+  using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
+  with check ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+drop policy if exists "Users select own certificates" on public.certificates;
+create policy "Users select own certificates" on public.certificates
+  for select to authenticated
+  using (auth.uid() = user_id or (auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+drop policy if exists "Admins manage certificates" on public.certificates;
+create policy "Admins manage certificates" on public.certificates
+  for all to authenticated
+  using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
+  with check ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+drop policy if exists "Admins read admin_logs" on public.admin_logs;
+create policy "Admins read admin_logs" on public.admin_logs
+  for select to authenticated
+  using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+drop policy if exists "Admins insert admin_logs" on public.admin_logs;
+create policy "Admins insert admin_logs" on public.admin_logs
+  for insert to authenticated
+  with check ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+drop policy if exists "Authenticated users insert own feedback" on public.feedback_reports;
+create policy "Authenticated users insert own feedback" on public.feedback_reports
+  for insert to authenticated
+  with check (user_id is null or auth.uid() = user_id);
+
+drop policy if exists "Users select own feedback" on public.feedback_reports;
+create policy "Users select own feedback" on public.feedback_reports
+  for select to authenticated
+  using (auth.uid() = user_id or (auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+drop policy if exists "Admins update feedback" on public.feedback_reports;
+create policy "Admins update feedback" on public.feedback_reports
+  for update to authenticated
+  using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
+  with check ((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+-- Storage buckets: materials (tài liệu công khai), essay-submissions & mechdrive-essay-images (ảnh bài làm riêng tư)
 insert into storage.buckets (id, name, public)
-values ('mechdrive-essay-images', 'mechdrive-essay-images', false)
+values
+  ('materials', 'materials', true),
+  ('essay-submissions', 'essay-submissions', false),
+  ('mechdrive-essay-images', 'mechdrive-essay-images', false)
 on conflict (id) do nothing;
+
+drop policy if exists "Public read materials bucket" on storage.objects;
+create policy "Public read materials bucket"
+  on storage.objects for select
+  using (bucket_id = 'materials');
+
+drop policy if exists "Admins manage materials bucket" on storage.objects;
+create policy "Admins manage materials bucket"
+  on storage.objects for all to authenticated
+  using (bucket_id = 'materials' and (auth.jwt() -> 'app_metadata' ->> 'role') = 'admin')
+  with check (bucket_id = 'materials' and (auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+
+drop policy if exists "Authenticated users manage own essay submissions" on storage.objects;
+create policy "Authenticated users manage own essay submissions"
+  on storage.objects for all to authenticated
+  using (
+    bucket_id = 'essay-submissions'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  )
+  with check (
+    bucket_id = 'essay-submissions'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
 
 drop policy if exists "Authenticated users manage own essay images" on storage.objects;
 create policy "Authenticated users manage own essay images"

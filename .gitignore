@@ -3,5 +3,6 @@ Thumbs.db
 *.log
 node_modules/
 www/
+dist/
 .env
 .env.local
