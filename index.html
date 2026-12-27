@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=21" />
+  <link rel="stylesheet" href="styles.css?v=22" />
 </head>
 <body>
   <!-- Splash Screen / Bản vẽ kỹ thuật MDR -->
@@ -41,7 +41,7 @@
       </div>
 
       <div class="splash-spec-table">
-        <span>BUILD v21</span>
+        <span>BUILD v22</span>
         <span>HYUTE MECH</span>
         <span id="splashStatusLine">READY</span>
       </div>
@@ -248,13 +248,48 @@
           <button id="nextPageBtn" class="page-arrow" type="button" aria-label="Trang sau">›</button>
         </div>
       </section>
+
+      <section id="devTeamSection" class="dev-team-section" aria-label="Đội ngũ phát triển MechDrive Ready">
+        <div class="section-header" style="margin-bottom:12px;">
+          <div>
+            <h2 class="section-title" style="margin-bottom:2px;">Đội ngũ phát triển MechDrive Ready</h2>
+            <p class="section-subtitle">Nhóm nghiên cứu &amp; xây dựng nền tảng học tập, đánh giá năng lực cơ khí HYUTE.</p>
+          </div>
+        </div>
+        <div class="dev-team-grid">
+          <div class="dev-member-card">
+            <div class="dev-avatar" aria-hidden="true">MD</div>
+            <div>
+              <div class="dev-name">Nguyễn Mạnh Dũng</div>
+              <div class="dev-role">Trưởng nhóm · Kiến trúc &amp; Phát triển hệ thống</div>
+            </div>
+          </div>
+          <div class="dev-member-card">
+            <div class="dev-avatar" aria-hidden="true">HP</div>
+            <div>
+              <div class="dev-name">Nguyễn Hồng Phong</div>
+              <div class="dev-role">Phát triển chức năng &amp; Dữ liệu chuyên ngành</div>
+            </div>
+          </div>
+          <div class="dev-member-card">
+            <div class="dev-avatar" aria-hidden="true">VH</div>
+            <div>
+              <div class="dev-name">Trần Văn Hưng</div>
+              <div class="dev-role">Thiết kế kỹ thuật &amp; Kiểm thử hệ thống</div>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
 
     <!-- VIEW 2: Trang chi tiết / Phòng luyện thi / Chứng chỉ / Hồ sơ (hiển thị toàn trang bình thường, không popup) -->
     <section id="subPageView" class="subpage-view hidden"></section>
 
     <footer class="site-footer">
-      <span>© 2026 MechDrive Ready · HYUTE</span>
+      <div style="display:flex; flex-direction:column; gap:4px;">
+        <span>© 2026 MechDrive Ready · HYUTE</span>
+        <span class="footer-dev-line">Đội ngũ phát triển: <strong>Nguyễn Mạnh Dũng</strong> · <strong>Nguyễn Hồng Phong</strong> · <strong>Trần Văn Hưng</strong></span>
+      </div>
       <button id="openPrivacyBtn" class="footer-link-btn" type="button">Chính sách bảo mật &amp; Điều khoản sử dụng (Nghị định 13/2023/NĐ-CP)</button>
     </footer>
   </main>
@@ -294,11 +329,11 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="env.js?v=21" defer></script>
+  <script src="env.js?v=22" defer></script>
   <script src="storage.js" defer></script>
   <script src="question-bank.js" defer></script>
   <script src="cert-qr.js" defer></script>
   <script src="syllabus.js" defer></script>
-  <script src="app.js?v=21" defer></script>
+  <script src="app.js?v=22" defer></script>
 </body>
 </html>

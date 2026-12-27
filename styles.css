@@ -2593,10 +2593,73 @@ body {
   }
 }
 
+.dev-team-section {
+  margin-top: 22px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 18px 20px;
+}
+
+.dev-team-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.dev-member-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.dev-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 4px;
+  background: var(--navy);
+  color: #ffffff;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 800;
+  font-size: 0.86rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-bottom: 2px solid var(--orange);
+}
+
+.dev-name {
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--navy);
+}
+
+.dev-role {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.footer-dev-line {
+  font-size: 0.8rem;
+  color: var(--navy);
+}
+
+@media (max-width: 768px) {
+  .dev-team-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .site-footer {
   background: #ffffff;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 6px;
   padding: 14px 18px;
   margin-top: 28px;
 }
