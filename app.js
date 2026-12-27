@@ -369,6 +369,64 @@ function moderateContent(rawText, { maxLength = CONTENT_MODERATION_RULES.maxEssa
   return { ok: true, sanitized: text };
 }
 
+const DEFAULT_ADMIN_EMAIL = 'dn8444949@gmail.com';
+const DEFAULT_ADMIN_PASS = 'A9kP2xM7qR4vT8nZ3wL6yB5cH1jF9dS2gN4pV7mX3kQ8zR5tW1';
+
+function normalizeIdentifier(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (s.includes('@')) return s.toLowerCase();
+  const compact = s.replace(/[\s().-]+/g, '');
+  if (/^\+?84\d{8,11}$/.test(compact)) {
+    return `0${compact.replace(/^\+?84/, '')}`;
+  }
+  if (/^0\d{8,11}$/.test(compact)) {
+    return compact;
+  }
+  return s.toLowerCase();
+}
+
+function generateSecurityKey20() {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  let out = '';
+  for (let i = 0; i < 20; i++) {
+    out += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return out;
+}
+
+function isAdminPrivilege(role) {
+  return role === 'admin' || role === 'moderator';
+}
+
+function ensureDefaultAdminUser(targetState) {
+  if (!targetState) return;
+  if (!Array.isArray(targetState.users)) targetState.users = [];
+  if (!Array.isArray(targetState.announcements)) targetState.announcements = [];
+  if (!Array.isArray(targetState.events)) targetState.events = [];
+  if (!Array.isArray(targetState.recruitments)) targetState.recruitments = [];
+  const adminNorm = normalizeIdentifier(DEFAULT_ADMIN_EMAIL);
+  const existing = targetState.users.find((u) => u.normalizedId === adminNorm);
+  if (!existing) {
+    targetState.users.unshift({
+      id: 'admin-root-1',
+      name: 'Quản trị viên MechDrive',
+      studentId: 'ADMIN-01',
+      majorId: 1,
+      identifier: DEFAULT_ADMIN_EMAIL,
+      normalizedId: adminNorm,
+      password: DEFAULT_ADMIN_PASS,
+      role: 'admin',
+      pin6: '000000',
+      securityKey: 'MDRADMINROOTKEY00001',
+      createdAt: Date.now()
+    });
+  } else {
+    existing.role = 'admin';
+    existing.password = DEFAULT_ADMIN_PASS;
+  }
+}
+
 function loadState() {
   try {
     Object.keys(localStorage).forEach((k) => {
@@ -388,16 +446,17 @@ function loadState() {
       if (!parsed.draftMcqAnswers) parsed.draftMcqAnswers = {};
       if (!parsed.feedbackReports) parsed.feedbackReports = [];
       if (!parsed.errorLogs) parsed.errorLogs = [];
-      if (parsed.user?.role === 'admin' && !parsed.user?.accessToken && !sessionStorage.getItem('mechdrive_admin_session')) {
-        parsed.user.role = 'user';
+      if (isAdminPrivilege(parsed.user?.role) && !parsed.user?.accessToken && !sessionStorage.getItem('mechdrive_admin_session')) {
+        parsed.user.role = 'student';
       }
+      ensureDefaultAdminUser(parsed);
       parsed.isOnline = navigator.onLine !== false;
       return parsed;
     }
   } catch {
     // ignore
   }
-  return {
+  const fresh = {
     isOnline: navigator.onLine !== false,
     user: {
       loggedIn: false,
@@ -407,8 +466,13 @@ function loadState() {
       studentId: '',
       provider: '',
       id: '',
-      accessToken: ''
+      accessToken: '',
+      securityKey: ''
     },
+    users: [],
+    announcements: [],
+    events: [],
+    recruitments: [],
     pendingAttempts: [],
     courses: INITIAL_COURSES,
     drafts: {},
@@ -419,6 +483,8 @@ function loadState() {
     feedbackReports: [],
     errorLogs: []
   };
+  ensureDefaultAdminUser(fresh);
+  return fresh;
 }
 
 let state = loadState();
@@ -662,18 +728,19 @@ function getFilteredCourses() {
 
 function getRole() {
   if (!state.user || !state.user.loggedIn) return 'guest';
-  if (state.user.role === 'admin') {
+  if (isAdminPrivilege(state.user.role)) {
     if (!state.user.accessToken && !sessionStorage.getItem('mechdrive_admin_session')) {
-      return 'user';
+      return 'student';
     }
-    return 'admin';
+    return state.user.role;
   }
-  return state.user.role || 'user';
+  return state.user.role || 'student';
 }
 
 function getRoleLabel(role) {
-  if (role === 'admin') return 'Admin / Moderator';
-  if (role === 'user') return 'User';
+  if (role === 'admin') return 'Admin';
+  if (role === 'moderator') return 'Moderator';
+  if (role === 'student' || role === 'user') return 'Học viên';
   return 'Guest (Khách)';
 }
 
@@ -724,9 +791,10 @@ function renderMetrics() {
         ? 'Luyện thi & Học chuyên ngành mọi lúc'
         : `Xin chào ${state.user.name} — Sẵn sàng luyện thi mọi lúc`;
   }
-  if (adminTopBtn) adminTopBtn.classList.toggle('hidden', role !== 'admin');
-  if (drawerAdminNav) drawerAdminNav.classList.toggle('hidden', role !== 'admin');
+  if (adminTopBtn) adminTopBtn.classList.toggle('hidden', !isAdminPrivilege(role));
+  if (drawerAdminNav) drawerAdminNav.classList.toggle('hidden', !isAdminPrivilege(role));
   if (drawerAuthNav) drawerAuthNav.textContent = role === 'guest' ? 'Đăng nhập / Đăng ký' : 'Chuyển tài khoản';
+  renderHomeBulletin();
 
   if (state.isOnline) {
     netStatusChip.classList.remove('offline');
@@ -739,6 +807,113 @@ function renderMetrics() {
     drawerNetLabel.textContent = 'Offline';
     drawerNetLabel.className = 'status-offline';
   }
+}
+
+let activeBulletinTab = 'announcements';
+
+function renderHomeBulletin() {
+  const host = document.getElementById('homeBulletinSection');
+  if (!host) return;
+  const isAdmin = isAdminPrivilege(getRole());
+  const anns = state.announcements || [];
+  const evts = state.events || [];
+  const recs = state.recruitments || [];
+
+  let itemsHtml = '';
+  if (activeBulletinTab === 'announcements') {
+    itemsHtml = anns.length
+      ? anns
+          .slice()
+          .reverse()
+          .map(
+            (a) => `
+          <div class="bulletin-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <span class="bulletin-level-badge">${escapeHtml(a.level || 'Thông báo')}</span>
+              ${isAdmin ? `<button class="footer-link-btn bulletin-del-btn" data-kind="announcements" data-id="${escapeHtml(a.id)}" type="button" style="font-size:0.78rem;">Xóa</button>` : ''}
+            </div>
+            <strong style="font-size:0.95rem; color:var(--navy);">${escapeHtml(a.title)}</strong>
+            <p style="margin:0; font-size:0.84rem; color:var(--muted);">${escapeHtml(a.content)}</p>
+          </div>`
+          )
+          .join('')
+      : `<p style="margin:8px 0 0; font-size:0.86rem; color:var(--muted);">Chưa có thông báo mới từ Quản trị viên.</p>`;
+  } else if (activeBulletinTab === 'events') {
+    itemsHtml = evts.length
+      ? evts
+          .slice()
+          .reverse()
+          .map(
+            (ev) => `
+          <div class="bulletin-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <span class="bulletin-level-badge">${escapeHtml(ev.time || 'Sắp diễn ra')}</span>
+              ${isAdmin ? `<button class="footer-link-btn bulletin-del-btn" data-kind="events" data-id="${escapeHtml(ev.id)}" type="button" style="font-size:0.78rem;">Xóa</button>` : ''}
+            </div>
+            <strong style="font-size:0.95rem; color:var(--navy);">${escapeHtml(ev.name)}</strong>
+            <div style="font-size:0.8rem; color:var(--navy);">${escapeHtml(ev.location || '')}</div>
+            <p style="margin:0; font-size:0.84rem; color:var(--muted);">${escapeHtml(ev.description || '')}</p>
+          </div>`
+          )
+          .join('')
+      : `<p style="margin:8px 0 0; font-size:0.86rem; color:var(--muted);">Chưa có sự kiện nào được đăng.</p>`;
+  } else {
+    itemsHtml = recs.length
+      ? recs
+          .slice()
+          .reverse()
+          .map(
+            (r) => `
+          <div class="bulletin-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <span class="bulletin-level-badge">${escapeHtml(r.type || 'Tuyển dụng')}</span>
+              ${isAdmin ? `<button class="footer-link-btn bulletin-del-btn" data-kind="recruitments" data-id="${escapeHtml(r.id)}" type="button" style="font-size:0.78rem;">Xóa</button>` : ''}
+            </div>
+            <strong style="font-size:0.95rem; color:var(--navy);">${escapeHtml(r.position)}</strong>
+            <div style="font-size:0.82rem; font-weight:600; color:var(--navy);">${escapeHtml(r.company)}</div>
+            <p style="margin:0; font-size:0.84rem; color:var(--muted);">${escapeHtml(r.salaryReq || '')}</p>
+          </div>`
+          )
+          .join('')
+      : `<p style="margin:8px 0 0; font-size:0.86rem; color:var(--muted);">Chưa có tin tuyển dụng nào.</p>`;
+  }
+
+  host.innerHTML = `
+    <div class="section-header" style="margin-bottom:10px;">
+      <div>
+        <h2 class="section-title" style="margin-bottom:2px;">Bảng tin &amp; Cơ hội nghề nghiệp</h2>
+        <p class="section-subtitle">Thông báo học vụ, sự kiện kỹ thuật và tin tuyển dụng từ Admin.</p>
+      </div>
+      ${isAdmin ? `<button id="bulletinQuickAddBtn" class="btn-outline-orange" type="button" style="height:34px; font-size:0.82rem;">+ Đăng nhanh</button>` : ''}
+    </div>
+    <div class="exercise-tabs" style="margin-bottom:10px;">
+      <button class="exercise-tab bulletin-tab-btn ${activeBulletinTab === 'announcements' ? 'active' : ''}" data-btab="announcements" type="button">Thông báo (${anns.length})</button>
+      <button class="exercise-tab bulletin-tab-btn ${activeBulletinTab === 'events' ? 'active' : ''}" data-btab="events" type="button">Sự kiện (${evts.length})</button>
+      <button class="exercise-tab bulletin-tab-btn ${activeBulletinTab === 'recruitments' ? 'active' : ''}" data-btab="recruitments" type="button">Tuyển dụng (${recs.length})</button>
+    </div>
+    <div class="bulletin-grid">${itemsHtml}</div>
+  `;
+
+  host.querySelectorAll('.bulletin-tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeBulletinTab = btn.dataset.btab;
+      renderHomeBulletin();
+    });
+  });
+  const quickAddBtn = host.querySelector('#bulletinQuickAddBtn');
+  if (quickAddBtn) quickAddBtn.addEventListener('click', openAdminPage);
+  host.querySelectorAll('.bulletin-del-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const kind = btn.dataset.kind;
+      const itemId = btn.dataset.id;
+      if (Array.isArray(state[kind])) {
+        state[kind] = state[kind].filter((item) => String(item.id) !== String(itemId));
+        saveState();
+        renderHomeBulletin();
+        showToast('Đã xóa mục khỏi bảng tin.');
+      }
+    });
+  });
 }
 
 function renderCourses() {
@@ -3450,11 +3625,11 @@ function openAuthPage(mode = 'login', method = 'email') {
     loginEmailForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       setAuthError('');
-      const id = document.getElementById('loginIdentifier').value.trim();
+      const rawId = document.getElementById('loginIdentifier').value.trim();
       const pw = document.getElementById('loginPassword').value;
       const remember = document.getElementById('rememberMeChk')?.checked;
-      if (!id) {
-        setAuthError('Vui lòng nhập Email hoặc Mã sinh viên.');
+      if (!rawId) {
+        setAuthError('Vui lòng nhập Email, Số điện thoại hoặc Mã sinh viên.');
         return;
       }
       if (pw.length < 6) {
@@ -3462,64 +3637,43 @@ function openAuthPage(mode = 'login', method = 'email') {
         return;
       }
       if (remember) {
-        localStorage.setItem('mechdrive_remember_id', id);
+        localStorage.setItem('mechdrive_remember_id', rawId);
       } else {
         localStorage.removeItem('mechdrive_remember_id');
       }
-      const cfg = window.MechDriveStorage?.getSupabaseConfig?.();
-      if (cfg && cfg.url && cfg.anonKey && state.isOnline) {
-        try {
-          const res = await fetch(`${cfg.url}/auth/v1/token?grant_type=password`, {
-            method: 'POST',
-            headers: { apikey: cfg.anonKey, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email: id, password: pw })
-          });
-          const data = await res.json();
-          if (!res.ok) {
-            setAuthError(data.error_description || data.msg || data.message || `Sai tài khoản hoặc mật khẩu (HTTP ${res.status}).`);
-            return;
-          }
-          const u = data.user || {};
-          const role = u.app_metadata?.role === 'admin' ? 'admin' : 'user';
-          if (role === 'admin') {
-            sessionStorage.setItem('mechdrive_admin_session', '1');
-          } else {
-            sessionStorage.removeItem('mechdrive_admin_session');
-          }
-          state.user = {
-            loggedIn: true,
-            id: u.id || '',
-            role,
-            name: u.user_metadata?.full_name || id.split('@')[0],
-            identifier: u.email || id,
-            studentId: u.user_metadata?.student_id || (u.id || '').slice(0, 8) || 'SV-CLOUD',
-            majorId: Number(u.user_metadata?.major_id) || 1,
-            provider: 'supabase',
-            accessToken: data.access_token || ''
-          };
-          saveState();
-          renderMetrics();
-          showToast(`Đăng nhập thành công (${getRoleLabel(role)}).`);
-          showHome();
-          return;
-        } catch {
-          showToast('Không thể kết nối Supabase Auth, chuyển sang phiên cục bộ.');
-        }
+
+      const normId = normalizeIdentifier(rawId);
+      const matched = (state.users || []).find(
+        (u) => u.normalizedId === normId || (u.studentId && u.studentId.toLowerCase() === rawId.toLowerCase())
+      );
+
+      if (!matched || matched.password !== pw) {
+        setAuthError('Email/SĐT chưa tồn tại trên hệ thống hoặc mật khẩu không đúng.');
+        return;
       }
+
+      if (isAdminPrivilege(matched.role)) {
+        sessionStorage.setItem('mechdrive_admin_session', '1');
+      } else {
+        sessionStorage.removeItem('mechdrive_admin_session');
+      }
+
       state.user = {
         loggedIn: true,
-        id: '',
-        role: 'user',
-        name: id.includes('@') ? id.split('@')[0] : id,
-        identifier: id,
-        studentId: `SV-${Math.floor(1000 + Math.random() * 9000)}`,
-        majorId: 1,
+        id: matched.id,
+        role: matched.role || 'student',
+        name: matched.name,
+        identifier: matched.identifier,
+        studentId: matched.studentId || '',
+        majorId: Number(matched.majorId) || 1,
+        securityKey: matched.securityKey || '',
+        avatar: matched.avatar || '',
         provider: 'local',
         accessToken: ''
       };
       saveState();
       renderMetrics();
-      showToast('Đăng nhập phiên cục bộ thành công (User).');
+      showToast(`Đăng nhập thành công (${getRoleLabel(matched.role)}).`);
       showHome();
     });
   }
@@ -3533,8 +3687,14 @@ function openAuthPage(mode = 'login', method = 'email') {
         setAuthError('Số điện thoại chưa hợp lệ (9–15 chữ số).');
         return;
       }
+      const normPhone = normalizeIdentifier(phone);
+      const exists = (state.users || []).some((u) => u.normalizedId === normPhone);
+      if (!exists) {
+        setAuthError('Số điện thoại này chưa được đăng ký trên hệ thống.');
+        return;
+      }
       demoOtpCode = String(Math.floor(100000 + Math.random() * 900000));
-      showToast('Đã gửi mã xác thực qua kênh đã chọn (cần cấu hình Supabase Auth/SMS để nhận mã thật).');
+      showToast(`Mã OTP xác thực (Demo): ${demoOtpCode}`);
     });
   }
 
@@ -3549,7 +3709,30 @@ function openAuthPage(mode = 'login', method = 'email') {
         setAuthError('Mã OTP chưa đúng hoặc chưa được gửi.');
         return;
       }
-      state.user = { loggedIn: true, id: '', role: 'user', name: `Học viên (${phone})`, identifier: phone, studentId: phone.slice(-6), majorId: 1, provider: 'otp', accessToken: '' };
+      const normPhone = normalizeIdentifier(phone);
+      const matched = (state.users || []).find((u) => u.normalizedId === normPhone);
+      if (!matched) {
+        setAuthError('Số điện thoại này chưa tồn tại trên hệ thống.');
+        return;
+      }
+      if (isAdminPrivilege(matched.role)) {
+        sessionStorage.setItem('mechdrive_admin_session', '1');
+      } else {
+        sessionStorage.removeItem('mechdrive_admin_session');
+      }
+      state.user = {
+        loggedIn: true,
+        id: matched.id,
+        role: matched.role || 'student',
+        name: matched.name,
+        identifier: matched.identifier,
+        studentId: matched.studentId || '',
+        majorId: Number(matched.majorId) || 1,
+        securityKey: matched.securityKey || '',
+        avatar: matched.avatar || '',
+        provider: 'otp',
+        accessToken: ''
+      };
       demoOtpCode = null;
       saveState();
       renderMetrics();
@@ -3608,7 +3791,6 @@ function openAuthPage(mode = 'login', method = 'email') {
       const identifier = document.getElementById('regIdentifier').value.trim();
       const password = document.getElementById('regPassword').value;
       const confirmPassword = document.getElementById('regConfirmPassword').value;
-      const role = 'user';
 
       if (!studentId || studentId.length < 4) {
         setAuthError('Mã sinh viên phải có ít nhất 4 ký tự.');
@@ -3627,68 +3809,104 @@ function openAuthPage(mode = 'login', method = 'email') {
         return;
       }
 
-      const cfg = window.MechDriveStorage?.getSupabaseConfig?.();
-      if (cfg && cfg.url && cfg.anonKey && state.isOnline && identifier.includes('@')) {
-        try {
-          const res = await fetch(`${cfg.url}/auth/v1/signup`, {
-            method: 'POST',
-            headers: { apikey: cfg.anonKey, 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              email: identifier,
-              password,
-              data: { full_name: name, student_id: studentId, major_id: majorId }
-            })
-          });
-          const data = await res.json();
-          if (!res.ok) {
-            setAuthError(data.error_description || data.msg || data.message || `Đăng ký Supabase thất bại (HTTP ${res.status}).`);
-            return;
-          }
-          const u = data.user || data || {};
-          if (!data.access_token) {
-            showToast('Đăng ký thành công! Vui lòng kiểm tra Email để xác nhận tài khoản rồi đăng nhập.');
-            openAuthPage('login', 'email');
-            return;
-          }
-          resetLearningProgressState();
-          state.user = {
-            loggedIn: true,
-            id: u.id || '',
-            role,
-            name,
-            identifier,
-            studentId,
-            majorId,
-            provider: 'supabase',
-            accessToken: data.access_token || ''
-          };
-          saveState();
-          renderMetrics();
-          renderCourses();
-          showToast('Đăng ký tài khoản Supabase thành công.');
-          showHome();
-          return;
-        } catch {
-          showToast('Không thể kết nối Supabase Auth, tạo phiên cục bộ.');
-        }
+      const normId = normalizeIdentifier(identifier);
+      const duplicate = (state.users || []).some((u) => u.normalizedId === normId);
+      if (duplicate) {
+        setAuthError('Email hoặc số điện thoại này đã tồn tại trên hệ thống, vui lòng đăng nhập.');
+        return;
       }
-      resetLearningProgressState();
-      state.user = {
-        loggedIn: true,
-        id: '',
-        role,
-        name,
-        identifier,
-        studentId,
-        majorId,
-        provider: 'local',
-        accessToken: ''
-      };
-      saveState();
-      renderMetrics();
-      renderCourses();
-      showToast(`Đăng ký thành công tài khoản "${name}".`);
-      showHome();
+
+      // Bước bắt buộc nhập mã PIN 6 chữ số để sinh Key bảo mật 20 ký tự
+      const overlay = document.createElement('div');
+      overlay.className = 'pin-key-overlay';
+      overlay.innerHTML = `
+        <div class="pin-key-modal" role="dialog" aria-modal="true" aria-labelledby="pinModalTitle">
+          <div id="pinStepBox">
+            <h2 id="pinModalTitle" style="margin:0 0 6px; font-size:1.15rem;">Thiết lập mã PIN 6 chữ số</h2>
+            <p style="margin:0 0 12px; font-size:0.86rem; color:var(--muted);">Nhập mã PIN gồm đúng 6 chữ số để hệ thống tạo Key bảo mật 20 ký tự cho tài khoản của bạn.</p>
+            <input id="regPin6Input" class="form-input" type="text" inputmode="numeric" maxlength="6" placeholder="Nhập đúng 6 chữ số (VD: 123456)" />
+            <div id="regPinError" style="color:#b91c1c; font-size:0.82rem; margin-top:6px;" class="hidden"></div>
+            <div style="display:flex; gap:8px; margin-top:14px;">
+              <button id="confirmPin6Btn" class="btn-solid-orange" type="button" style="flex:1;">Xác nhận PIN &amp; Tạo Key</button>
+              <button id="cancelPin6Btn" class="btn-secondary" type="button">Hủy</button>
+            </div>
+          </div>
+          <div id="keyStepBox" class="hidden">
+            <h2 style="margin:0 0 6px; font-size:1.15rem;">Key bảo mật tài khoản (20 ký tự)</h2>
+            <p style="margin:0 0 8px; font-size:0.86rem; color:var(--muted);">Hãy lưu lại Key này. Bạn sẽ cần nhập đúng Key 20 ký tự nếu muốn xóa tài khoản sau này.</p>
+            <div id="generatedSecurityKeyText" class="security-key-box"></div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button id="copySecurityKeyBtn" class="btn-outline-orange" type="button" style="flex:1;">Sao chép Key</button>
+              <button id="finishRegisterKeyBtn" class="btn-solid-orange" type="button" style="flex:1;">Hoàn tất &amp; Vào trang chủ</button>
+            </div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+
+      const pinInput = overlay.querySelector('#regPin6Input');
+      const pinErr = overlay.querySelector('#regPinError');
+      pinInput.focus();
+
+      overlay.querySelector('#cancelPin6Btn').addEventListener('click', () => {
+        overlay.remove();
+      });
+
+      overlay.querySelector('#confirmPin6Btn').addEventListener('click', () => {
+        const pin6 = pinInput.value.trim();
+        if (!/^\d{6}$/.test(pin6)) {
+          pinErr.textContent = 'Mã PIN bắt buộc phải gồm đúng 6 chữ số (0–9).';
+          pinErr.classList.remove('hidden');
+          return;
+        }
+        const securityKey = generateSecurityKey20();
+        const newUser = {
+          id: crypto.randomUUID ? crypto.randomUUID() : `u-${Date.now()}`,
+          name,
+          studentId,
+          majorId,
+          identifier,
+          normalizedId: normId,
+          password,
+          role: 'student',
+          pin6,
+          securityKey,
+          createdAt: Date.now()
+        };
+        if (!Array.isArray(state.users)) state.users = [];
+        state.users.push(newUser);
+        resetLearningProgressState();
+        sessionStorage.removeItem('mechdrive_admin_session');
+        state.user = {
+          loggedIn: true,
+          id: newUser.id,
+          role: 'student',
+          name: newUser.name,
+          identifier: newUser.identifier,
+          studentId: newUser.studentId,
+          majorId: newUser.majorId,
+          securityKey: newUser.securityKey,
+          provider: 'local',
+          accessToken: ''
+        };
+        saveState();
+        renderMetrics();
+        renderCourses();
+
+        overlay.querySelector('#pinStepBox').classList.add('hidden');
+        overlay.querySelector('#keyStepBox').classList.remove('hidden');
+        overlay.querySelector('#generatedSecurityKeyText').textContent = securityKey;
+
+        overlay.querySelector('#copySecurityKeyBtn').addEventListener('click', () => {
+          navigator.clipboard?.writeText(securityKey).catch(() => {});
+          showToast('Đã sao chép Key bảo mật 20 ký tự!');
+        });
+        overlay.querySelector('#finishRegisterKeyBtn').addEventListener('click', () => {
+          overlay.remove();
+          showToast(`Đăng ký thành công tài khoản "${name}".`);
+          showHome();
+        });
+      });
     });
   }
 
@@ -3740,22 +3958,125 @@ function openAuthPage(mode = 'login', method = 'email') {
 // Trang Quản trị RBAC (Chỉ Admin / Moderator)
 function openAdminPage() {
   syncNavActive('admin');
-  if (getRole() !== 'admin') {
+  if (!isAdminPrivilege(getRole())) {
     showToast('Chỉ Admin / Moderator mới có quyền truy cập trang Quản trị.');
     return;
   }
   const attemptsList = state.pendingAttempts.slice(-10).reverse();
+  const usersList = state.users || [];
 
   showSubPage(`
     <div class="subpage-topbar">
       <button id="backHomeAdminBtn" class="back-btn" type="button">← Quay lại trang chủ</button>
-      <span class="role-pill role-admin">Admin / Moderator</span>
+      <span class="role-pill role-admin">${escapeHtml(getRoleLabel(getRole()))}</span>
     </div>
 
     <div class="page-header-box">
       <div>
         <h1>Bảng điều khiển Quản trị</h1>
-        <p>Quản lý học phần (Thêm/Sửa/Xóa), tài liệu và chấm điểm bài nộp tự luận.</p>
+        <p>Quản lý tài khoản &amp; phân quyền, đăng Bảng tin (Thông báo / Sự kiện / Tuyển dụng), học phần và chấm điểm tự luận.</p>
+      </div>
+    </div>
+
+    <div class="two-col-layout" style="margin-bottom:18px;">
+      <div class="panel-card">
+        <h3>1. Quản lý &amp; Cấp quyền tài khoản (${usersList.length})</h3>
+        <div class="doc-list" style="max-height:280px; overflow-y:auto;">
+          ${usersList
+            .map(
+              (u) => `
+            <div class="doc-item" style="gap:8px; flex-wrap:wrap; align-items:center;">
+              <div style="flex:1; min-width:160px;">
+                <strong style="font-size:0.86rem;">${escapeHtml(u.name)}</strong>
+                <div style="font-size:0.78rem; color:var(--muted);">${escapeHtml(u.identifier)} · ${escapeHtml(u.role)}</div>
+              </div>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <select class="form-input admin-user-role-select" data-user-id="${escapeHtml(u.id)}" style="height:34px; width:auto; font-size:0.82rem;">
+                  <option value="student" ${u.role === 'student' || u.role === 'user' ? 'selected' : ''}>student</option>
+                  <option value="moderator" ${u.role === 'moderator' ? 'selected' : ''}>moderator</option>
+                  <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>admin</option>
+                </select>
+                <button class="btn-solid-orange admin-save-role-btn" data-user-id="${escapeHtml(u.id)}" type="button" style="height:34px; padding:0 10px; font-size:0.8rem;">Lưu quyền</button>
+              </div>
+            </div>`
+            )
+            .join('')}
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <h3>2. Tạo Thông báo trang chủ</h3>
+        <form id="adminAnnForm">
+          <div class="form-group">
+            <label for="annTitle">Tiêu đề thông báo</label>
+            <input id="annTitle" class="form-input" type="text" placeholder="VD: Lịch thi giữa kỳ HK2" required />
+          </div>
+          <div class="form-group">
+            <label for="annLevel">Mức độ</label>
+            <select id="annLevel" class="form-input">
+              <option value="Bình thường">Bình thường</option>
+              <option value="Quan trọng">Quan trọng</option>
+              <option value="Khẩn cấp">Khẩn cấp</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="annContent">Nội dung</label>
+            <textarea id="annContent" class="form-input" rows="2" placeholder="Nhập nội dung thông báo..." required></textarea>
+          </div>
+          <button class="btn-solid-orange" type="submit">Đăng Thông báo</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="two-col-layout" style="margin-bottom:18px;">
+      <div class="panel-card">
+        <h3>3. Tạo Sự kiện</h3>
+        <form id="adminEventForm">
+          <div class="form-group">
+            <label for="evtName">Tên sự kiện</label>
+            <input id="evtName" class="form-input" type="text" placeholder="VD: Workshop CAD/CAM 2026" required />
+          </div>
+          <div class="form-group">
+            <label for="evtTime">Thời gian</label>
+            <input id="evtTime" class="form-input" type="text" placeholder="VD: 08:30 · 15/01/2027" required />
+          </div>
+          <div class="form-group">
+            <label for="evtLocation">Địa điểm / Link</label>
+            <input id="evtLocation" class="form-input" type="text" placeholder="Hội trường A / Google Meet" required />
+          </div>
+          <div class="form-group">
+            <label for="evtDesc">Mô tả</label>
+            <textarea id="evtDesc" class="form-input" rows="2" placeholder="Mô tả ngắn về sự kiện..." required></textarea>
+          </div>
+          <button class="btn-solid-orange" type="submit">Đăng Sự kiện</button>
+        </form>
+      </div>
+
+      <div class="panel-card">
+        <h3>4. Tạo Thông tin tuyển dụng</h3>
+        <form id="adminRecruitForm">
+          <div class="form-group">
+            <label for="recRole">Vị trí tuyển dụng</label>
+            <input id="recRole" class="form-input" type="text" placeholder="VD: Kỹ sư Thiết kế Cơ khí" required />
+          </div>
+          <div class="form-group">
+            <label for="recCompany">Doanh nghiệp</label>
+            <input id="recCompany" class="form-input" type="text" placeholder="VD: Công ty TNHH ABC" required />
+          </div>
+          <div class="form-group">
+            <label for="recType">Hình thức</label>
+            <select id="recType" class="form-input">
+              <option value="Full-time">Full-time</option>
+              <option value="Thực tập (Intern)">Thực tập (Intern)</option>
+              <option value="Part-time">Part-time</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="recSalary">Mức lương / Yêu cầu</label>
+            <input id="recSalary" class="form-input" type="text" placeholder="VD: 12-18 triệu · Thành thạo SolidWorks" required />
+          </div>
+          <button class="btn-solid-orange" type="submit">Đăng Tuyển dụng</button>
+        </form>
       </div>
     </div>
 
@@ -3874,6 +4195,69 @@ function openAdminPage() {
   `);
 
   document.getElementById('backHomeAdminBtn').addEventListener('click', showHome);
+  subPageView.querySelectorAll('.admin-save-role-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const uid = btn.dataset.userId;
+      const sel = subPageView.querySelector(`.admin-user-role-select[data-user-id="${CSS.escape(uid)}"]`);
+      const newRole = sel ? sel.value : 'student';
+      const target = (state.users || []).find((u) => String(u.id) === String(uid));
+      if (!target) return;
+      target.role = newRole;
+      if (state.user && String(state.user.id) === String(uid)) {
+        state.user.role = newRole;
+        if (isAdminPrivilege(newRole)) sessionStorage.setItem('mechdrive_admin_session', '1');
+        else sessionStorage.removeItem('mechdrive_admin_session');
+      }
+      saveState();
+      renderMetrics();
+      showToast(`Đã cập nhật quyền của ${target.name} thành ${newRole}.`);
+      openAdminPage();
+    });
+  });
+
+  document.getElementById('adminAnnForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const title = document.getElementById('annTitle').value.trim();
+    const level = document.getElementById('annLevel').value;
+    const content = document.getElementById('annContent').value.trim();
+    if (!title || !content) return;
+    if (!Array.isArray(state.announcements)) state.announcements = [];
+    state.announcements.push({ id: `ann-${Date.now()}`, title, level, content, createdAt: Date.now() });
+    saveState();
+    renderHomeBulletin();
+    showToast('Đã đăng Thông báo lên Trang chủ!');
+    e.target.reset();
+  });
+
+  document.getElementById('adminEventForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = document.getElementById('evtName').value.trim();
+    const time = document.getElementById('evtTime').value.trim();
+    const location = document.getElementById('evtLocation').value.trim();
+    const description = document.getElementById('evtDesc').value.trim();
+    if (!name) return;
+    if (!Array.isArray(state.events)) state.events = [];
+    state.events.push({ id: `evt-${Date.now()}`, name, time, location, description, createdAt: Date.now() });
+    saveState();
+    renderHomeBulletin();
+    showToast('Đã đăng Sự kiện lên Trang chủ!');
+    e.target.reset();
+  });
+
+  document.getElementById('adminRecruitForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const position = document.getElementById('recRole').value.trim();
+    const company = document.getElementById('recCompany').value.trim();
+    const type = document.getElementById('recType').value;
+    const salaryReq = document.getElementById('recSalary').value.trim();
+    if (!position || !company) return;
+    if (!Array.isArray(state.recruitments)) state.recruitments = [];
+    state.recruitments.push({ id: `rec-${Date.now()}`, position, company, type, salaryReq, createdAt: Date.now() });
+    saveState();
+    renderHomeBulletin();
+    showToast('Đã đăng Tin tuyển dụng lên Trang chủ!');
+    e.target.reset();
+  });
   document.getElementById('adminCancelEditBtn').addEventListener('click', () => {
     document.getElementById('adminEditCourseId').value = '';
     document.getElementById('adminCourseTitle').value = '';
@@ -4055,7 +4439,7 @@ function openProfilePage() {
           <p style="margin:0 0 14px;"><strong>Kết nối hiện tại:</strong> ${state.isOnline ? 'Online' : 'Offline'}</p>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
             <button id="pageLogoutBtn" class="btn-outline-orange" type="button">Đăng xuất (Về Guest)</button>
-            ${role === 'admin' ? `<button id="pageOpenAdminBtn" class="btn-secondary" type="button">Mở Quản trị (Admin)</button>` : ''}
+            ${isAdminPrivilege(role) ? `<button id="pageOpenAdminBtn" class="btn-secondary" type="button">Mở Quản trị (Admin)</button>` : ''}
           </div>
         </div>
 
@@ -4115,6 +4499,13 @@ function openProfilePage() {
           `
             )
             .join('')}
+        </div>
+
+        <h3>Xóa tài khoản</h3>
+        <p style="font-size:0.84rem; color:var(--muted); margin:0 0 8px;">Nhập đúng Key bảo mật 20 ký tự đã được cấp khi đăng ký để xóa vĩnh viễn tài khoản khỏi hệ thống.</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
+          <input id="deleteAccountKeyInput" class="form-input" type="text" maxlength="32" autocomplete="off" placeholder="Nhập Key bảo mật 20 ký tự..." style="flex:1; min-width:200px;" />
+          <button id="deleteAccountBtn" class="btn-outline-orange" type="button" style="border-color:#dc2626; color:#dc2626;">Xóa tài khoản</button>
         </div>
 
         <h3>Quyền riêng tư &amp; Dữ liệu cá nhân (NĐ 13/2023/NĐ-CP)</h3>
@@ -4316,12 +4707,43 @@ function openProfilePage() {
     showToast('Đã xuất dữ liệu cá nhân dạng JSON.');
   });
 
+  const deleteAccountBtn = document.getElementById('deleteAccountBtn');
+  const deleteAccountKeyInput = document.getElementById('deleteAccountKeyInput');
+  if (deleteAccountBtn && deleteAccountKeyInput) {
+    deleteAccountBtn.addEventListener('click', () => {
+      const enteredKey = deleteAccountKeyInput.value.trim();
+      const normCurrent = normalizeIdentifier(state.user?.identifier);
+      const userRecord = (state.users || []).find((u) => u.normalizedId === normCurrent);
+      const expectedKey = userRecord?.securityKey || state.user?.securityKey || '';
+      if (!expectedKey || enteredKey !== expectedKey) {
+        showToast('Key bảo mật 20 ký tự không chính xác. Không thể xóa tài khoản.');
+        return;
+      }
+      state.users = (state.users || []).filter((u) => u.normalizedId !== normCurrent);
+      sessionStorage.removeItem('mechdrive_admin_session');
+      state.user = { loggedIn: false, id: '', role: 'guest', name: 'Khách', identifier: '', studentId: '', provider: '', accessToken: '', securityKey: '' };
+      saveState();
+      renderMetrics();
+      renderCourses();
+      showToast('Đã xóa tài khoản khỏi hệ thống.');
+      showHome();
+    });
+  }
+
   document.getElementById('deleteMyDataBtn').addEventListener('click', () => {
+    const keepUsers = state.users || [];
+    const keepAnns = state.announcements || [];
+    const keepEvts = state.events || [];
+    const keepRecs = state.recruitments || [];
     localStorage.removeItem(STORAGE_KEY);
     sessionStorage.removeItem('mechdrive_admin_session');
     state = {
       isOnline: navigator.onLine !== false,
-      user: { loggedIn: false, id: '', role: 'guest', name: 'Khách', identifier: '', studentId: '', provider: '', accessToken: '' },
+      user: { loggedIn: false, id: '', role: 'guest', name: 'Khách', identifier: '', studentId: '', provider: '', accessToken: '', securityKey: '' },
+      users: keepUsers,
+      announcements: keepAnns,
+      events: keepEvts,
+      recruitments: keepRecs,
       pendingAttempts: [],
       courses: INITIAL_COURSES,
       drafts: {},
@@ -4330,6 +4752,7 @@ function openProfilePage() {
       careerAssessments: [],
       competencyExamScores: {}
     };
+    ensureDefaultAdminUser(state);
     saveState();
     renderMetrics();
     renderCourses();
