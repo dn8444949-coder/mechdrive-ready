@@ -3225,7 +3225,7 @@ const heroCompBtn = document.getElementById('heroCompetencyBtn');
 if (heroCompBtn) {
   heroCompBtn.addEventListener('click', () => {
     syncNavActive('competency');
-    openCompetencyExamPage(1);
+    openCompetencyPage(1);
   });
 }
 
@@ -3508,7 +3508,7 @@ document.querySelectorAll('.bottom-tab').forEach((tabBtn) => {
     if (tab === 'certificates') openCertificatesPage();
     else if (tab === 'profile') openProfilePage();
     else if (tab === 'exam') openExamPage(1);
-    else if (tab === 'competency') openCompetencyExamPage(1);
+    else if (tab === 'competency') openCompetencyPage(1);
     else if (tab === 'offline') {
       filterStatus = 'offline';
       currentPage = 0;
