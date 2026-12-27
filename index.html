@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=12" />
+  <link rel="stylesheet" href="styles.css?v=13" />
 </head>
 <body>
   <!-- Splash Screen / Loading khi mở app -->
@@ -84,7 +84,6 @@
           <span>Trạng thái mạng</span>
           <strong id="drawerNetLabel" class="status-online">Online</strong>
         </div>
-        <button id="toggleNetworkBtn" class="btn-outline-sm" type="button">Giả lập mất mạng</button>
       </div>
       <p class="quota-note">Lưu trữ đám mây · Đã bật nén PDF/ảnh</p>
     </div>
@@ -127,8 +126,18 @@
 
       <div class="top-actions">
         <button id="adminTopBtn" class="btn-secondary hidden" type="button">Quản trị</button>
-        <button id="certBtn" class="btn-outline-orange" type="button">Chứng chỉ</button>
-        <button id="profileBtn" class="btn-solid-orange" type="button">Hồ sơ</button>
+        <button id="certBtn" class="header-icon-btn" type="button" aria-label="Chứng chỉ" title="Chứng chỉ">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="8" r="6"></circle>
+            <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"></path>
+          </svg>
+        </button>
+        <button id="profileBtn" class="header-avatar-btn" type="button" aria-label="Hồ sơ" title="Hồ sơ">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+        </button>
       </div>
     </div>
   </header>
@@ -140,10 +149,10 @@
         <div class="info-banner-content">
           <div class="info-top-row">
             <span class="info-tag">MECHDRIVE READY · OFFLINE &amp; ONLINE</span>
-            <button id="netStatusChip" class="net-pill" type="button" title="Nhấn để chuyển chế độ Online / Offline">
+            <div id="netStatusChip" class="net-pill" title="Trạng thái kết nối mạng thực tế">
               <span class="net-dot"></span>
               <span id="netStatusText">Online · Đã đồng bộ</span>
-            </button>
+            </div>
           </div>
 
           <h1 class="info-title">Luyện thi &amp; Học chuyên ngành mọi lúc</h1>
@@ -245,31 +254,45 @@
   </main>
 
   <!-- Bottom Tab Bar (Mobile Navigation) -->
-  <nav class="mobile-bottom-bar" aria-label="Thanh điều hướng di động">
-    <button class="bottom-tab" data-tab="competency" type="button">
-      <span>Năng lực</span>
+  <nav class="mobile-bottom-bar bottom-tab-bar" aria-label="Thanh điều hướng di động">
+    <button class="bottom-tab" data-tab="competency" type="button" aria-label="Đánh giá năng lực" title="Đánh giá năng lực">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polygon points="12 2 20.5 7 20.5 17 12 22 3.5 17 3.5 7 12 2"></polygon>
+        <circle cx="12" cy="12" r="3"></circle>
+      </svg>
+      <span class="bottom-tab-label">Đánh giá năng lực</span>
     </button>
-    <button class="bottom-tab active" data-tab="home" type="button">
-      <span>Trang chủ</span>
+    <button class="bottom-tab active" data-tab="home" type="button" aria-label="Khóa học" title="Khóa học">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+      </svg>
+      <span class="bottom-tab-label">Khóa học</span>
     </button>
-    <button class="bottom-tab" data-tab="exam" type="button">
-      <span>Luyện thi</span>
+    <button class="bottom-tab" data-tab="offline" type="button" aria-label="Tài liệu Offline" title="Tài liệu Offline">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+        <polyline points="7 10 12 15 17 10"></polyline>
+        <line x1="12" y1="15" x2="12" y2="3"></line>
+      </svg>
+      <span class="bottom-tab-label">Tài liệu Offline</span>
     </button>
-    <button class="bottom-tab" data-tab="certificates" type="button">
-      <span>Chứng chỉ</span>
-    </button>
-    <button class="bottom-tab" data-tab="profile" type="button">
-      <span>Hồ sơ</span>
+    <button class="bottom-tab" data-tab="exam" type="button" aria-label="Phòng luyện thi" title="Phòng luyện thi">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 11l3 3L22 4"></path>
+        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+      </svg>
+      <span class="bottom-tab-label">Phòng luyện thi</span>
     </button>
   </nav>
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="env.js?v=12" defer></script>
+  <script src="env.js?v=13" defer></script>
   <script src="storage.js" defer></script>
   <script src="question-bank.js" defer></script>
   <script src="cert-qr.js" defer></script>
   <script src="syllabus.js" defer></script>
-  <script src="app.js?v=12" defer></script>
+  <script src="app.js?v=13" defer></script>
 </body>
 </html>

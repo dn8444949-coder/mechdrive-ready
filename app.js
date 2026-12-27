@@ -518,7 +518,6 @@ const clearSearchBtn = document.getElementById('clearSearchBtn');
 const netStatusChip = document.getElementById('netStatusChip');
 const netStatusText = document.getElementById('netStatusText');
 const drawerNetLabel = document.getElementById('drawerNetLabel');
-const toggleNetworkBtn = document.getElementById('toggleNetworkBtn');
 const metricDownloaded = document.getElementById('metricDownloaded');
 const metricPendingInline = document.getElementById('metricPendingInline');
 const metricProgress = document.getElementById('metricProgress');
@@ -703,7 +702,21 @@ function renderMetrics() {
   const drawerAdminNav = document.getElementById('drawerAdminNav');
   const drawerAuthNav = document.getElementById('drawerAuthNav');
 
-  if (profileBtn) profileBtn.textContent = role === 'guest' ? 'Đăng nhập' : 'Hồ sơ';
+  if (profileBtn) {
+    const label = role === 'guest' ? 'Đăng nhập / Hồ sơ' : `Hồ sơ: ${state.user.name}`;
+    profileBtn.setAttribute('aria-label', label);
+    profileBtn.setAttribute('title', label);
+    if (role !== 'guest' && state.user?.avatar) {
+      profileBtn.innerHTML = `<img src="${escapeHtml(state.user.avatar)}" alt="Ảnh đại diện" class="header-avatar-img" />`;
+    } else {
+      profileBtn.innerHTML = `
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+      `;
+    }
+  }
   const infoTitleEl = document.querySelector('.info-title');
   if (infoTitleEl) {
     infoTitleEl.textContent =
@@ -720,13 +733,11 @@ function renderMetrics() {
     netStatusText.textContent = pendingCount > 0 ? `Online · ${pendingCount} chờ sync` : 'Online · Đã đồng bộ';
     drawerNetLabel.textContent = 'Online';
     drawerNetLabel.className = 'status-online';
-    toggleNetworkBtn.textContent = 'Giả lập mất mạng';
   } else {
     netStatusChip.classList.add('offline');
     netStatusText.textContent = 'Offline · Dùng bản cục bộ';
     drawerNetLabel.textContent = 'Offline';
     drawerNetLabel.className = 'status-offline';
-    toggleNetworkBtn.textContent = 'Khôi phục mạng (Online)';
   }
 }
 
@@ -1789,6 +1800,19 @@ function computeCertificates() {
 }
 
 // Trang Chứng chỉ (Normal Page)
+function getVietnamDateStr() {
+  return new Intl.DateTimeFormat('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric'
+  }).format(new Date());
+}
+
+function getFixedCertCode(cert, idx) {
+  return cert?.code || `MDR-2026-00${idx + 1}`;
+}
+
 function openCertificatesPage(initialVerifyCode = '') {
   syncNavActive('certificates');
   const certs = computeCertificates();
@@ -1866,12 +1890,12 @@ function openCertificatesPage(initialVerifyCode = '') {
           <input id="certHolderInput" type="text" value="${escapeHtml(state.user?.name || 'Nguyễn Văn A')}" placeholder="Nhập họ và tên..." />
         </label>
         <label>
-          Ngày cấp
-          <input id="certDateInput" type="text" value="${escapeHtml(new Date().toLocaleDateString('vi-VN'))}" />
+          Ngày cấp (GMT+7)
+          <input id="certDateInput" type="text" value="${escapeHtml(getVietnamDateStr())}" readonly aria-readonly="true" />
         </label>
         <label>
-          Mã chứng chỉ
-          <input id="certCodeInput" type="text" value="MDR-2026-001" />
+          Mã chứng chỉ (Cố định theo hệ thống)
+          <input id="certCodeInput" type="text" value="${escapeHtml(getFixedCertCode(certs[0], 0))}" readonly aria-readonly="true" />
         </label>
         <div class="cert-actions">
           <div id="certGateNotice" style="font-size:0.8rem; padding:8px 10px; border-radius:8px; background:#fff7ed; border:1px solid #fed7aa; color:#9a3412;"></div>
@@ -1956,8 +1980,10 @@ function openCertificatesPage(initialVerifyCode = '') {
     const idx = Number(trackSelect.value) || 0;
     const cert = certs[idx] || certs[0];
     const holder = holderInput.value.trim() || 'Học viên MechDrive Ready';
-    const dateVal = dateInput.value.trim() || new Date().toLocaleDateString('vi-VN');
-    const codeVal = codeInput.value.trim() || `MDR-2026-00${idx + 1}`;
+    const dateVal = getVietnamDateStr();
+    const codeVal = getFixedCertCode(cert, idx);
+    dateInput.value = dateVal;
+    codeInput.value = codeVal;
     previewHolder.textContent = holder;
     previewTrack.textContent = cert.name;
     previewMeta.textContent = `Điểm trung bình: ${cert.score} · Trạng thái: ${cert.status}`;
@@ -1989,13 +2015,9 @@ function openCertificatesPage(initialVerifyCode = '') {
   };
 
   trackSelect.addEventListener('change', () => {
-    const idx = Number(trackSelect.value) || 0;
-    codeInput.value = `MDR-2026-00${idx + 1}`;
     syncCertPreview();
   });
   holderInput.addEventListener('input', syncCertPreview);
-  dateInput.addEventListener('input', syncCertPreview);
-  codeInput.addEventListener('input', syncCertPreview);
   syncCertPreview();
 
   document.getElementById('backHomeCertBtn').addEventListener('click', showHome);
@@ -2026,8 +2048,8 @@ function openCertificatesPage(initialVerifyCode = '') {
     const idx = Number(trackSelect.value) || 0;
     const cert = certs[idx] || certs[0];
     const holder = holderInput.value.trim() || 'Học viên MechDrive Ready';
-    const dateVal = dateInput.value.trim() || new Date().toLocaleDateString('vi-VN');
-    const codeVal = codeInput.value.trim() || `MDR-2026-00${idx + 1}`;
+    const dateVal = getVietnamDateStr();
+    const codeVal = getFixedCertCode(cert, idx);
 
     const canvas = document.createElement('canvas');
     canvas.width = 1600;
@@ -2193,8 +2215,8 @@ function openCertificatesPage(initialVerifyCode = '') {
     const idx = Number(trackSelect.value) || 0;
     const cert = certs[idx] || certs[0];
     const holder = escapeHtml(holderInput.value.trim() || 'Học viên MechDrive Ready');
-    const dateVal = escapeHtml(dateInput.value.trim() || new Date().toLocaleDateString('vi-VN'));
-    const rawCode = codeInput.value.trim() || `MDR-2026-00${idx + 1}`;
+    const dateVal = escapeHtml(getVietnamDateStr());
+    const rawCode = getFixedCertCode(cert, idx);
     const codeVal = escapeHtml(rawCode);
     const qrSvg = window.MechDriveQR ? window.MechDriveQR.createQrSvg(`https://mechdrive-ready.github.io/?verify=${encodeURIComponent(rawCode)}`, 84) : '';
     const win = window.open('', '_blank', 'width=1024,height=740');
@@ -2697,9 +2719,9 @@ function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowl
     </div>
 
     <div class="panel-card" style="margin-bottom:16px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+      <div class="comp-mode-header">
         <h3 style="margin:0;">2. Chọn chế độ đánh giá năng lực</h3>
-        <div class="exercise-tabs" style="margin:0;">
+        <div class="exercise-tabs comp-mode-tabs">
           <button id="compModeExamBtn" class="exercise-tab ${safeMode === 'exam' ? 'active' : ''}" type="button">Thi bình thường (6 phần × 10 chương)</button>
           <button id="compModeQuickBtn" class="exercise-tab ${safeMode === 'quick' ? 'active' : ''}" type="button">Đánh giá nhanh Sơ đồ 6 cạnh (12 câu)</button>
         </div>
@@ -3962,7 +3984,6 @@ function openProfilePage() {
       </div>
       <div style="display:flex; gap:10px; flex-wrap:wrap;">
         <button id="pageSyncBtn" class="btn-solid-orange" type="button">Đồng bộ ngay</button>
-        <button id="pageToggleNetBtn" class="btn-secondary" type="button">${state.isOnline ? 'Chuyển sang Offline' : 'Chuyển sang Online'}</button>
       </div>
     </div>
 
@@ -3970,6 +3991,20 @@ function openProfilePage() {
       <div style="display:flex; flex-direction:column; gap:18px;">
         <div class="panel-card">
           <h3>Tài khoản học viên</h3>
+          <div class="profile-avatar-row">
+            <div id="profileAvatarPreview" class="profile-avatar-preview">
+              ${
+                state.user?.avatar
+                  ? `<img src="${escapeHtml(state.user.avatar)}" alt="Ảnh đại diện" class="header-avatar-img" />`
+                  : `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>`
+              }
+            </div>
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <label for="profileAvatarInput" class="btn-outline-orange" style="height:36px; display:inline-flex; align-items:center; width:fit-content;">Tải ảnh hồ sơ</label>
+              <input id="profileAvatarInput" type="file" accept="image/*" class="hidden" />
+              ${state.user?.avatar ? `<button id="removeAvatarBtn" type="button" class="footer-link-btn" style="text-align:left; font-size:0.78rem;">Xóa ảnh đại diện</button>` : `<span style="font-size:0.78rem; color:var(--muted);">Ảnh PNG/JPG sẽ tự động nén gọn</span>`}
+            </div>
+          </div>
           <p style="margin:0 0 8px;"><strong>Loại tài khoản:</strong> ${escapeHtml(getRoleLabel(role))}</p>
           <p style="margin:0 0 8px;"><strong>Họ tên:</strong> ${escapeHtml(state.user.name)}</p>
           <p style="margin:0 0 8px;"><strong>Tài khoản:</strong> ${escapeHtml(state.user.identifier || state.user.studentId)}</p>
@@ -4063,10 +4098,49 @@ function openProfilePage() {
     await syncPending();
     openProfilePage();
   });
-  document.getElementById('pageToggleNetBtn').addEventListener('click', () => {
-    toggleNetwork();
-    openProfilePage();
-  });
+  const avatarInput = document.getElementById('profileAvatarInput');
+  if (avatarInput) {
+    avatarInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        showToast('Vui lòng chọn tệp hình ảnh hợp lệ.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const size = 160;
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+          state.user.avatar = canvas.toDataURL('image/jpeg', 0.8);
+          saveState();
+          renderMetrics();
+          showToast('Đã cập nhật ảnh hồ sơ!');
+          openProfilePage();
+        };
+        img.src = String(reader.result || '');
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+  const removeAvatarBtn = document.getElementById('removeAvatarBtn');
+  if (removeAvatarBtn) {
+    removeAvatarBtn.addEventListener('click', () => {
+      delete state.user.avatar;
+      saveState();
+      renderMetrics();
+      showToast('Đã xóa ảnh đại diện.');
+      openProfilePage();
+    });
+  }
   document.getElementById('pageLogoutBtn').addEventListener('click', () => {
     sessionStorage.removeItem('mechdrive_admin_session');
     state.user = { loggedIn: false, id: '', role: 'guest', name: 'Khách', identifier: '', studentId: '', provider: '', accessToken: '' };
@@ -4250,10 +4324,7 @@ async function syncPending() {
   showToast(count > 0 ? `Đã đồng bộ thành công ${count} bản ghi chờ đồng bộ.` : 'Mọi dữ liệu đã được đồng bộ.');
 }
 
-let manualOfflineOverride = false;
-
 async function checkRealConnectivity() {
-  if (manualOfflineOverride) return state.isOnline;
   const proto = window.location.protocol;
   if (proto === 'file:' || (window.Capacitor?.isNativePlatform?.() && proto !== 'http:' && proto !== 'https:')) {
     return navigator.onLine !== false;
@@ -4281,19 +4352,9 @@ async function checkRealConnectivity() {
   return reachable;
 }
 
-function toggleNetwork() {
-  state.isOnline = !state.isOnline;
-  manualOfflineOverride = !state.isOnline;
-  saveState();
-  renderMetrics();
-  showToast(state.isOnline ? 'Đã kết nối lại mạng (Online).' : 'Đã chuyển sang chế độ Offline.');
-}
-
 menuToggleBtn.addEventListener('click', openDrawer);
 closeDrawerBtn.addEventListener('click', closeDrawer);
 drawerOverlay.addEventListener('click', closeDrawer);
-toggleNetworkBtn.addEventListener('click', toggleNetwork);
-netStatusChip.addEventListener('click', toggleNetwork);
 document.getElementById('syncNowBtn').addEventListener('click', syncPending);
 const heroCompBtn = document.getElementById('heroCompetencyBtn');
 if (heroCompBtn) {
@@ -4446,7 +4507,6 @@ function runSplashChecks() {
 }
 
 window.addEventListener('online', () => {
-  manualOfflineOverride = false;
   checkRealConnectivity().then((ok) => {
     if (ok) showToast('Đã có kết nối mạng trở lại.');
   });
