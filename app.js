@@ -2603,21 +2603,35 @@ function getCompetencyExamQuestions(course, dimKey, examIdx, examCode = '101') {
   return shuffleWithRng(baseItems, rng);
 }
 
-function getQuickCompetencyQuestions(course) {
+function seededShuffle(arr, seed) {
+  const copy = arr.slice();
+  let s = seed || 1;
+  for (let i = copy.length - 1; i > 0; i--) {
+    s = (s * 1664525 + 1013904223) % 4294967296;
+    const j = s % (i + 1);
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function getQuickCompetencyQuestions(course, examCode = '101') {
   const items = [];
-  COMPETENCY_DIMENSIONS.forEach((dim) => {
-    const qs = getCompetencyExamQuestions(course, dim.key, 0, 'QUICK').slice(0, 2);
+  const seedBase = Number(String(examCode).replace(/\D/g, '')) || 101;
+  COMPETENCY_DIMENSIONS.forEach((dim, dIdx) => {
+    const qs = getCompetencyExamQuestions(course, dim.key, 0, String(examCode)).slice(0, 2);
     qs.forEach((q, idx) => {
+      const indexedOpts = q.options.map((text, oIdx) => ({ text, isCorrect: oIdx === q.answerIndex }));
+      const shuffledOpts = seededShuffle(indexedOpts, seedBase + (course?.id || 1) * 31 + dIdx * 17 + idx * 7);
       items.push({
         dimKey: dim.key,
         dimLabel: dim.label,
         question: `[${dim.label} · Câu ${idx + 1}/2] ${q.question.replace(/^\[[^\]]+\]\s*/, '')}`,
-        options: q.options,
-        answerIndex: q.answerIndex
+        options: shuffledOpts.map((o) => o.text),
+        answerIndex: shuffledOpts.findIndex((o) => o.isCorrect)
       });
     });
   });
-  return items;
+  return seededShuffle(items, seedBase + (course?.id || 1) * 97);
 }
 
 function getCompetencyPartStats(courseId) {
@@ -2666,7 +2680,7 @@ function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowl
   const activeDim = COMPETENCY_DIMENSIONS.find((d) => d.key === safeDimKey);
   const questions = getCompetencyExamQuestions(course, safeDimKey, safeExamIdx, safeCode);
   const safeMode = compMode === 'quick' ? 'quick' : 'exam';
-  const quickQuestions = safeMode === 'quick' ? getQuickCompetencyQuestions(course) : [];
+  const quickQuestions = safeMode === 'quick' && confirmed ? getQuickCompetencyQuestions(course, safeCode) : [];
   const { stats, currents } = getCompetencyPartStats(course.id);
 
   const gaps = COMPETENCY_DIMENSIONS.map((dim) => ({
@@ -2729,14 +2743,33 @@ function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowl
 
       ${
         safeMode === 'quick'
-          ? `
+          ? !confirmed
+            ? `
+        <div style="background:var(--bg-soft); border:1px solid var(--border); border-radius:var(--radius-md); padding:16px;">
+          <h4 style="margin:0 0 8px;">Xác nhận quy chế thi Đánh giá nhanh Sơ đồ 6 cạnh (12 câu)</h4>
+          <ul style="margin:0 0 12px 18px; padding:0; font-size:0.86rem; color:var(--muted); line-height:1.6;">
+            <li>Thời gian làm bài: <strong>05:00</strong> cho 12 câu tổng hợp (2 câu/trục năng lực).</li>
+            <li>Hệ thống tự động phát ngẫu nhiên mã đề, thứ tự câu hỏi và xáo trộn đáp án.</li>
+            <li>Chống gian lận: khóa chuột phải/copy và ghi nhận vi phạm nếu chuyển tab hoặc rời cửa sổ (tối đa 3/3 sẽ tự động khóa &amp; nộp bài).</li>
+          </ul>
+          <label style="display:flex; align-items:flex-start; gap:8px; font-size:0.88rem; font-weight:600; margin-bottom:12px; cursor:pointer;">
+            <input id="compQuickConfirmRulesChk" type="checkbox" style="margin-top:3px;" />
+            <span>Tôi đồng ý tuân thủ quy chế phòng thi và bật giám sát chống gian lận.</span>
+          </label>
+          <button id="startQuickCompBtn" class="btn-solid-orange" type="button">Bắt đầu thi đánh giá 6 cạnh</button>
+        </div>
+      `
+            : `
         <div style="background:var(--bg-soft); border:1px solid var(--border); border-radius:var(--radius-md); padding:14px; margin-bottom:14px;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
             <div>
-              <strong>Đánh giá nhanh Sơ đồ 6 cạnh (12 câu · Ngành ${escapeHtml(course.title)})</strong>
+              <strong>Đánh giá nhanh Sơ đồ 6 cạnh (12 câu · Ngành ${escapeHtml(course.title)}) · <span style="color:var(--orange);">Mã đề ${escapeHtml(safeCode)}</span></strong>
               <div style="font-size:0.84rem; color:var(--muted); margin-top:2px;">Mỗi trục năng lực gồm 2 câu tổng hợp. Nộp bài để vẽ ngay Sơ đồ lục giác và đối chiếu với chuẩn JD.</div>
             </div>
-            <span id="compQuickTimer" class="exam-timer-pill" role="timer" aria-live="off">⏱ 05:00</span>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <span id="compQuickTimer" class="exam-timer-pill" role="timer" aria-live="off">⏱ 05:00</span>
+              <span id="compQuickCheatBadge" class="cheat-badge" style="margin-bottom:0;">Chống gian lận: Bật · Vi phạm: 0/3</span>
+            </div>
           </div>
         </div>
         <form id="compQuickForm">
@@ -2957,61 +2990,160 @@ function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowl
     });
   }
 
-  if (safeMode === 'quick') {
-    let quickSec = 300;
-    const quickTimerEl = containerEl.querySelector('#compQuickTimer');
-    const quickFormEl = containerEl.querySelector('#compQuickForm');
-    const fmtQuick = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  const attachCompRuntime = ({ formEl, timerEl, cheatEl, initialSeconds, inputSelector, submitBtnEl, onSubmit, timeUpMsg }) => {
+    let remaining = initialSeconds;
+    let cheatWarnings = 0;
+    let locked = false;
+    const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
-    const submitQuickAssessment = (isAuto = false) => {
-      let answered = 0;
-      const perAxis = {};
-      COMPETENCY_DIMENSIONS.forEach((d) => {
-        perAxis[d.key] = { correct: 0, total: 0 };
+    const lockExam = () => {
+      locked = true;
+      containerEl.querySelectorAll(inputSelector).forEach((el) => {
+        el.disabled = true;
       });
-      quickQuestions.forEach((q, qIdx) => {
-        perAxis[q.dimKey].total++;
-        const sel = containerEl.querySelector(`input[name="quickQ_${qIdx}"]:checked`);
-        if (sel) {
-          answered++;
-          if (Number(sel.value) === q.answerIndex) perAxis[q.dimKey].correct++;
-        }
-      });
-      if (!isAuto && answered < 6) {
-        showToast('Vui lòng trả lời ít nhất 6/12 câu để vẽ sơ đồ 6 cạnh chính xác.');
-        return;
-      }
-      clearCompExamRuntime();
-      if (!state.quickCompetencyScores) state.quickCompetencyScores = {};
-      if (!state.quickCompetencyScores[course.id]) state.quickCompetencyScores[course.id] = {};
-      COMPETENCY_DIMENSIONS.forEach((d) => {
-        const { correct, total } = perAxis[d.key];
-        state.quickCompetencyScores[course.id][d.key] = total ? Math.round((correct / total) * 100) : 0;
-      });
-      saveState();
-      showToast('Đã hoàn thành Đánh giá nhanh! Sơ đồ 6 cạnh và bảng khoảng cách đã được cập nhật.');
-      renderCompetencyModule(containerEl, course.id, safeDimKey, safeExamIdx, getValidJdIds(), safeCode, false, 'quick');
-      containerEl.querySelector('.radar-wrap')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (submitBtnEl) submitBtnEl.disabled = true;
     };
 
-    if (quickFormEl) {
-      quickFormEl.addEventListener('submit', (e) => {
+    let lastViolation = 0;
+    const recordViolation = async (reason) => {
+      if (locked) return;
+      const now = Date.now();
+      if (now - lastViolation < 800) return;
+      lastViolation = now;
+      cheatWarnings = Math.min(3, cheatWarnings + 1);
+      if (cheatEl) {
+        cheatEl.textContent = `Chống gian lận: Bật · Vi phạm: ${cheatWarnings}/3`;
+        cheatEl.classList.add('warn');
+      }
+      if (cheatWarnings >= 3) {
+        clearCompExamRuntime();
+        lockExam();
+        await onSubmit(true, cheatWarnings);
+        showToast('Vi phạm chống gian lận 3/3! Bài thi năng lực đã tự động khóa & nộp.');
+      } else {
+        showToast(`Cảnh báo gian lận (${cheatWarnings}/3): ${reason}`);
+      }
+    };
+
+    const onVis = () => {
+      if (document.hidden) recordViolation('Bạn vừa chuyển tab/ẩn trình duyệt.');
+    };
+    const onBlur = () => {
+      recordViolation('Bạn vừa rời khỏi cửa sổ làm bài.');
+    };
+    const onKey = (e) => {
+      const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+      const isInput = tag === 'INPUT' || tag === 'TEXTAREA';
+      if (!isInput && (e.key === 'F12' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c'))) {
         e.preventDefault();
-        submitQuickAssessment(false);
+        showToast('Không được phép sao chép hoặc mở DevTools trong khi thi.');
+      }
+    };
+    const onBlock = (e) => {
+      e.preventDefault();
+      showToast('Chế độ chống gian lận: không cho phép sao chép câu hỏi.');
+    };
+
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('blur', onBlur);
+    document.addEventListener('keydown', onKey);
+    if (formEl) {
+      formEl.addEventListener('contextmenu', onBlock);
+      formEl.addEventListener('copy', onBlock);
+      formEl.addEventListener('cut', onBlock);
+      formEl.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (locked) {
+          showToast('Bài thi đã bị khóa do vi phạm quy chế.');
+          return;
+        }
+        onSubmit(false, cheatWarnings);
       });
     }
 
-    compExamTimerInterval = setInterval(() => {
-      quickSec = Math.max(0, quickSec - 1);
-      if (quickTimerEl) {
-        quickTimerEl.textContent = `⏱ ${fmtQuick(quickSec)}`;
-        quickTimerEl.classList.toggle('urgent', quickSec <= 30);
+    compExamMonitorCleanup = () => {
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('blur', onBlur);
+      document.removeEventListener('keydown', onKey);
+      if (formEl) {
+        formEl.removeEventListener('contextmenu', onBlock);
+        formEl.removeEventListener('copy', onBlock);
+        formEl.removeEventListener('cut', onBlock);
       }
-      if (quickSec === 0) {
+    };
+
+    compExamTimerInterval = setInterval(async () => {
+      remaining = Math.max(0, remaining - 1);
+      if (timerEl) {
+        timerEl.textContent = `⏱ ${fmt(remaining)}`;
+        timerEl.classList.toggle('urgent', remaining <= 30);
+      }
+      if (remaining === 0) {
         clearCompExamRuntime();
-        submitQuickAssessment(true);
+        lockExam();
+        await onSubmit(true, cheatWarnings);
+        showToast(timeUpMsg);
       }
     }, 1000);
+  };
+
+  if (safeMode === 'quick') {
+    if (!confirmed) {
+      const startQuickBtn = containerEl.querySelector('#startQuickCompBtn');
+      if (startQuickBtn) {
+        startQuickBtn.addEventListener('click', () => {
+          const chk = containerEl.querySelector('#compQuickConfirmRulesChk');
+          if (!chk || !chk.checked) {
+            showToast('Vui lòng tick xác nhận đồng ý quy chế phòng thi.');
+            return;
+          }
+          const randomCode = COMP_EXAM_CODES[Math.floor(Math.random() * COMP_EXAM_CODES.length)] || '101';
+          renderCompetencyModule(containerEl, course.id, safeDimKey, safeExamIdx, getValidJdIds(), randomCode, true, 'quick');
+        });
+      }
+    } else {
+      const submitQuickAssessment = (isAuto = false, cheatWarnings = 0) => {
+        let answered = 0;
+        const perAxis = {};
+        COMPETENCY_DIMENSIONS.forEach((d) => {
+          perAxis[d.key] = { correct: 0, total: 0 };
+        });
+        quickQuestions.forEach((q, qIdx) => {
+          perAxis[q.dimKey].total++;
+          const sel = containerEl.querySelector(`input[name="quickQ_${qIdx}"]:checked`);
+          if (sel) {
+            answered++;
+            if (Number(sel.value) === q.answerIndex) perAxis[q.dimKey].correct++;
+          }
+        });
+        if (!isAuto && answered < 6) {
+          showToast('Vui lòng trả lời ít nhất 6/12 câu để vẽ sơ đồ 6 cạnh chính xác.');
+          return;
+        }
+        clearCompExamRuntime();
+        if (!state.quickCompetencyScores) state.quickCompetencyScores = {};
+        if (!state.quickCompetencyScores[course.id]) state.quickCompetencyScores[course.id] = {};
+        COMPETENCY_DIMENSIONS.forEach((d) => {
+          const { correct, total } = perAxis[d.key];
+          state.quickCompetencyScores[course.id][d.key] = total ? Math.round((correct / total) * 100) : 0;
+        });
+        saveState();
+        showToast(`Đã hoàn thành Đánh giá nhanh (Mã ${safeCode}) · Vi phạm: ${cheatWarnings}/3. Sơ đồ 6 cạnh đã được cập nhật.`);
+        renderCompetencyModule(containerEl, course.id, safeDimKey, safeExamIdx, getValidJdIds(), safeCode, false, 'quick');
+        containerEl.querySelector('.radar-wrap')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      };
+
+      attachCompRuntime({
+        formEl: containerEl.querySelector('#compQuickForm'),
+        timerEl: containerEl.querySelector('#compQuickTimer'),
+        cheatEl: containerEl.querySelector('#compQuickCheatBadge'),
+        initialSeconds: 300,
+        inputSelector: 'input[name^="quickQ_"]',
+        submitBtnEl: containerEl.querySelector('#submitQuickCompBtn'),
+        onSubmit: submitQuickAssessment,
+        timeUpMsg: `Hết giờ 05:00 (Mã ${safeCode})! Hệ thống đã tự động nộp bài đánh giá 6 cạnh.`
+      });
+    }
   } else if (!confirmed) {
     const compGuestBtn = containerEl.querySelector('#compGuestLoginBtn');
     if (compGuestBtn) compGuestBtn.addEventListener('click', () => openAuthPage('login', 'email'));
@@ -3028,28 +3160,7 @@ function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowl
       });
     }
   } else {
-    let compRemaining = 180;
-    let compCheatWarnings = 0;
-    let compLocked = false;
-    const compTimerEl = containerEl.querySelector('#compTimerDisplay');
-    const compCheatEl = containerEl.querySelector('#compCheatBadge');
-    const compFormEl = containerEl.querySelector('#compExamForm');
-    const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-
-    const lockCompExam = () => {
-      compLocked = true;
-      containerEl.querySelectorAll('input[name^="compQ_"]').forEach((el) => {
-        el.disabled = true;
-      });
-      const subBtn = containerEl.querySelector('#submitCompExamBtn');
-      if (subBtn) subBtn.disabled = true;
-    };
-
-    const submitCompExam = async (isAuto = false) => {
-      if (!isAuto && compLocked) {
-        showToast('Bài thi đã bị khóa do vi phạm quy chế.');
-        return;
-      }
+    const submitCompExam = async (isAuto = false, compCheatWarnings = 0) => {
       let correct = 0;
       let answered = 0;
       questions.forEach((q, qIdx) => {
@@ -3094,83 +3205,16 @@ function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowl
       renderCompetencyModule(containerEl, course.id, safeDimKey, safeExamIdx, getValidJdIds(), safeCode, false);
     };
 
-    let lastCompViolation = 0;
-    const recordCompViolation = async (reason) => {
-      if (compLocked) return;
-      const now = Date.now();
-      if (now - lastCompViolation < 800) return;
-      lastCompViolation = now;
-      compCheatWarnings = Math.min(3, compCheatWarnings + 1);
-      if (compCheatEl) {
-        compCheatEl.textContent = `Chống gian lận: Bật · Vi phạm: ${compCheatWarnings}/3`;
-        compCheatEl.classList.add('warn');
-      }
-      if (compCheatWarnings >= 3) {
-        clearCompExamRuntime();
-        lockCompExam();
-        await submitCompExam(true);
-        showToast('Vi phạm chống gian lận 3/3! Bài thi năng lực đã tự động khóa & nộp.');
-      } else {
-        showToast(`Cảnh báo gian lận (${compCheatWarnings}/3): ${reason}`);
-      }
-    };
-
-    const onCompVis = () => {
-      if (document.hidden) recordCompViolation('Bạn vừa chuyển tab/ẩn trình duyệt.');
-    };
-    const onCompBlur = () => {
-      recordCompViolation('Bạn vừa rời khỏi cửa sổ làm bài.');
-    };
-    const onCompKey = (e) => {
-      const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
-      const isInput = tag === 'INPUT' || tag === 'TEXTAREA';
-      if (!isInput && (e.key === 'F12' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c'))) {
-        e.preventDefault();
-        showToast('Không được phép sao chép hoặc mở DevTools trong khi thi.');
-      }
-    };
-    const onCompBlock = (e) => {
-      e.preventDefault();
-      showToast('Chế độ chống gian lận: không cho phép sao chép câu hỏi.');
-    };
-
-    document.addEventListener('visibilitychange', onCompVis);
-    window.addEventListener('blur', onCompBlur);
-    document.addEventListener('keydown', onCompKey);
-    if (compFormEl) {
-      compFormEl.addEventListener('contextmenu', onCompBlock);
-      compFormEl.addEventListener('copy', onCompBlock);
-      compFormEl.addEventListener('cut', onCompBlock);
-      compFormEl.addEventListener('submit', (e) => {
-        e.preventDefault();
-        submitCompExam(false);
-      });
-    }
-
-    compExamMonitorCleanup = () => {
-      document.removeEventListener('visibilitychange', onCompVis);
-      window.removeEventListener('blur', onCompBlur);
-      document.removeEventListener('keydown', onCompKey);
-      if (compFormEl) {
-        compFormEl.removeEventListener('contextmenu', onCompBlock);
-        compFormEl.removeEventListener('copy', onCompBlock);
-        compFormEl.removeEventListener('cut', onCompBlock);
-      }
-    };
-
-    compExamTimerInterval = setInterval(async () => {
-      compRemaining = Math.max(0, compRemaining - 1);
-      if (compTimerEl) {
-        compTimerEl.textContent = `⏱ ${fmt(compRemaining)}`;
-        compTimerEl.classList.toggle('urgent', compRemaining <= 30);
-      }
-      if (compRemaining === 0) {
-        clearCompExamRuntime();
-        lockCompExam();
-        await submitCompExam(true);
-        showToast(`Hết giờ 03:00 (Mã ${safeCode})! Hệ thống đã tự động nộp bài.`);
-      }
-    }, 1000);
+    attachCompRuntime({
+      formEl: containerEl.querySelector('#compExamForm'),
+      timerEl: containerEl.querySelector('#compTimerDisplay'),
+      cheatEl: containerEl.querySelector('#compCheatBadge'),
+      initialSeconds: 180,
+      inputSelector: 'input[name^="compQ_"]',
+      submitBtnEl: containerEl.querySelector('#submitCompExamBtn'),
+      onSubmit: submitCompExam,
+      timeUpMsg: `Hết giờ 03:00 (Mã ${safeCode})! Hệ thống đã tự động nộp bài.`
+    });
   }
 
   containerEl.querySelector('#compOpenCourseBtn').addEventListener('click', () => openCoursePage(course.id));
