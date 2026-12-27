@@ -575,6 +575,9 @@ function showHome(fromPopState = false) {
   clearCompExamRuntime();
   subPageView.classList.add('hidden');
   homeView.classList.remove('hidden');
+  if (typeof syncNavActive === 'function') {
+    syncNavActive(filterStatus === 'offline' ? 'offline' : 'home');
+  }
   if (!fromPopState && window.location.hash === '#subpage') {
     history.replaceState(null, '', '#top');
   }
@@ -909,6 +912,7 @@ function closeDrawer() {
 
 // Trang chi tiết ngành/học phần (Normal Page)
 function openCoursePage(courseId) {
+  syncNavActive('home');
   const course = state.courses.find((c) => c.id === courseId);
   if (!course) return;
 
@@ -3182,6 +3186,7 @@ function openCompetencyPage(courseId = 1) {
 
 // Trang Đăng nhập / Đăng ký / Quên mật khẩu (Normal Page)
 function openAuthPage(mode = 'login', method = 'email') {
+  syncNavActive('auth');
   const isLogin = mode === 'login';
   const isRegister = mode === 'register';
   const isForgot = mode === 'forgot';
@@ -3683,6 +3688,7 @@ function openAuthPage(mode = 'login', method = 'email') {
 
 // Trang Quản trị RBAC (Chỉ Admin / Moderator)
 function openAdminPage() {
+  syncNavActive('admin');
   if (getRole() !== 'admin') {
     showToast('Chỉ Admin / Moderator mới có quyền truy cập trang Quản trị.');
     return;
@@ -3950,6 +3956,7 @@ function openAdminPage() {
 
 // Trang Hồ sơ & Đồng bộ (Normal Page)
 function openProfilePage() {
+  syncNavActive('profile');
   const role = getRole();
   if (role === 'guest') {
     openAuthPage('login', 'email');
@@ -4194,6 +4201,7 @@ function openProfilePage() {
 }
 
 function openPrivacyPage() {
+  syncNavActive('privacy');
   showSubPage(`
     <div class="subpage-topbar">
       <button id="backHomePrivacyBtn" class="back-btn" type="button">← Quay lại trang chủ</button>

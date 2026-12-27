@@ -1,16 +1,18 @@
 :root {
-  --bg: #ffffff;
+  --bg: #f4f7fb;
+  --surface: #ffffff;
   --bg-soft: #f8fafc;
   --ink: #0f172a;
   --navy: #18273e;
   --muted: #64748b;
   --border: #e2e8f0;
   --orange: #c2410c;
+  --orange-accent: #f77f00;
   --orange-hover: #9a3412;
   --orange-soft: #fff7ed;
   --green: #15803d;
-  --radius-lg: 12px;
-  --radius-md: 8px;
+  --radius-lg: 14px;
+  --radius-md: 9px;
   --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.05);
   --shadow-hover: 0 6px 16px rgba(15, 23, 42, 0.08);
 }
@@ -375,10 +377,11 @@ select {
 
 /* Info Banner (Sạch, kiểu cổng thông tin kỹ thuật thực tế) */
 .info-banner {
-  background: var(--bg-soft);
+  background: var(--surface);
   border: 1px solid var(--border);
-  border-left: 4px solid var(--navy);
+  border-left: 4px solid var(--orange-accent);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
   padding: 24px 26px;
   display: grid;
   grid-template-columns: 1fr 250px;
@@ -626,7 +629,7 @@ select {
   border-top: 3px solid var(--navy);
 }
 
-.cover-orange { border-top-color: var(--orange); }
+.cover-orange { border-top-color: var(--orange-accent); }
 .cover-blue { border-top-color: var(--navy); }
 .cover-slate { border-top-color: #334155; }
 .cover-teal { border-top-color: #0f766e; }
@@ -895,9 +898,11 @@ select {
 .back-btn:hover { background: var(--bg-soft); }
 
 .page-header-box {
-  background: var(--bg-soft);
+  background: var(--surface);
   border: 1px solid var(--border);
+  border-left: 4px solid var(--orange-accent);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
   padding: 20px 24px;
   display: flex;
   justify-content: space-between;
@@ -917,11 +922,16 @@ select {
 }
 
 .panel-card {
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 20px;
   box-shadow: var(--shadow-card);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.panel-card:hover {
+  box-shadow: var(--shadow-hover);
 }
 
 .panel-card h2,
@@ -933,7 +943,7 @@ select {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .doc-item {
@@ -941,10 +951,15 @@ select {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 11px 14px;
+  padding: 12px 14px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: #fff;
+  background: var(--surface);
+}
+
+.doc-item:hover {
+  border-color: #cbd5e1;
+  box-shadow: var(--shadow-card);
 }
 
 .doc-item a {
@@ -1957,4 +1972,105 @@ select {
   .cert-watermark {
     font-size: 1.5rem;
   }
+}
+
+/* === Unified Design System Polish (Home + Sub-pages) === */
+body {
+  background: #f4f7fb;
+}
+
+.top-bar {
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 1px 0 rgba(24, 39, 62, 0.06);
+}
+
+.top-nav-link {
+  border-radius: 8px;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.top-nav-link.active {
+  background: var(--orange-soft);
+  color: var(--orange);
+  font-weight: 700;
+}
+
+.hero-card,
+.page-header-box {
+  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--orange);
+  border-radius: 14px;
+  box-shadow: 0 4px 16px rgba(24, 39, 62, 0.05);
+}
+
+.metric-card,
+.panel-card,
+.course-card,
+.cert-studio,
+.cert-verify-box {
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(24, 39, 62, 0.04);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.course-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(24, 39, 62, 0.09);
+  border-color: #cbd5e1;
+}
+
+.doc-item {
+  background: #ffffff;
+  border-radius: 12px;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.doc-item:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 12px rgba(24, 39, 62, 0.05);
+}
+
+.btn-solid-orange,
+.btn-outline-orange,
+.btn-secondary,
+.back-btn,
+.exercise-tab,
+.chapter-tab,
+.comp-part-card {
+  border-radius: 9px;
+  transition: all 0.18s ease;
+}
+
+.back-btn {
+  color: var(--navy);
+  box-shadow: 0 1px 3px rgba(24, 39, 62, 0.05);
+}
+
+.back-btn:hover {
+  border-color: var(--navy);
+  background: #ffffff;
+}
+
+#subPageView {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.badge-pill {
+  background: #f1f5f9;
+  color: var(--navy);
+  border: 1px solid #e2e8f0;
+  font-weight: 700;
+}
+
+.site-footer {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 18px;
+  margin-top: 28px;
 }
