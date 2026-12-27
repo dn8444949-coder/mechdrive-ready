@@ -4072,6 +4072,15 @@ function openProfilePage() {
         </div>
 
         <div class="panel-card">
+          <h3>Kích hoạt toàn bộ bài (Admin Key)</h3>
+          <p style="margin:0 0 10px; font-size:0.84rem; color:var(--muted);">Nhập mã kích hoạt 50 ký tự để mở khóa và hoàn thành 100% bài tập cùng chứng chỉ của cả 3 ngành.</p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <input id="adminUnlockCodeInput" class="form-input" type="text" maxlength="80" autocomplete="off" placeholder="Dán mã Admin Key (50 ký tự)..." style="flex:1; min-width:220px;" />
+            <button id="adminUnlockCodeBtn" class="btn-solid-orange" type="button">Xác nhận mã</button>
+          </div>
+        </div>
+
+        <div class="panel-card">
           <h3>Đổi mật khẩu</h3>
           ${
             ['google', 'apple', 'facebook', 'otp'].includes(state.user?.provider)
@@ -4182,6 +4191,32 @@ function openProfilePage() {
       saveState();
       renderMetrics();
       showToast('Đã xóa ảnh đại diện.');
+      openProfilePage();
+    });
+  }
+  const adminUnlockBtn = document.getElementById('adminUnlockCodeBtn');
+  const adminUnlockInput = document.getElementById('adminUnlockCodeInput');
+  if (adminUnlockBtn && adminUnlockInput) {
+    adminUnlockBtn.addEventListener('click', () => {
+      const ADMIN_UNLOCK_KEY = 'MDR2026ADMIN9X7K4P2M8Q5V3N6W1Z8R4T9Y2L7H5J3C6F8B1D';
+      const entered = adminUnlockInput.value.trim();
+      if (entered !== ADMIN_UNLOCK_KEY) {
+        showToast('Admin Key không hợp lệ');
+        return;
+      }
+      if (!state.completedExercises) state.completedExercises = {};
+      const now = Date.now();
+      state.courses.slice(0, 3).forEach((course) => {
+        if (!state.completedExercises[course.id]) state.completedExercises[course.id] = {};
+        for (let idx = 0; idx < 10; idx++) {
+          state.completedExercises[course.id][idx] = { score: 9.0, completedAt: now };
+        }
+        syncCourseProgress(course.id);
+      });
+      saveState();
+      renderMetrics();
+      renderCourses();
+      showToast('Đã kích hoạt thành công! Hoàn thành 100% bài tập & mở khóa cả 3 chứng chỉ.');
       openProfilePage();
     });
   }
