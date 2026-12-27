@@ -810,29 +810,20 @@ function renderCourses() {
         (course) => `
       <article class="course-card" data-course-id="${course.id}" tabindex="0" role="button" aria-label="Mở ${escapeHtml(course.title)}">
         <div class="card-cover ${escapeHtml(course.coverTheme)}">
-          <div class="cover-top-badges">
-            <span class="cover-badge-status ${course.downloaded ? 'saved' : ''}">
-              ${course.downloaded ? 'Đã lưu Offline' : escapeHtml(course.version)}
-            </span>
-          </div>
-
           <div class="cover-center-box">
-            <div class="cover-course-num">Ngành ${escapeHtml(course.id)}</div>
             <div class="cover-course-title">${escapeHtml(course.title)}</div>
           </div>
-
-          <span class="cover-bottom-pill">${escapeHtml(course.instructor)}</span>
         </div>
 
         <div class="card-body">
-          <p class="card-desc">${escapeHtml(course.desc)}</p>
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.84rem; font-weight:700; color:var(--navy);">
+            <span>Tiến độ</span>
+            <span>${escapeHtml(course.progress)}%</span>
+          </div>
           <div class="course-progress-track" aria-label="Tiến độ ${escapeHtml(course.progress)}%">
             <div class="course-progress-fill" style="width:${Math.max(0, Math.min(100, Number(course.progress) || 0))}%"></div>
           </div>
-          <div class="card-tags">
-            <span class="tag-pill tag-pink">${escapeHtml(course.category)}</span>
-            <span class="tag-pill tag-gray">${escapeHtml(course.progress)}%</span>
-          </div>
+          <div class="course-action-link">Xem tài liệu &amp; thi →</div>
         </div>
       </article>
     `
@@ -2670,39 +2661,39 @@ function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowl
   }
 
   containerEl.innerHTML = `
-    <div class="section-header" style="margin-bottom:14px;">
+    <div class="section-header" style="margin-bottom:18px;">
       <div>
-        <h2 class="section-title">Đánh giá năng lực &amp; Sơ đồ lục giác (6 phần thi)</h2>
+        <h2 class="section-title">Đánh giá năng lực &amp; Sơ đồ lục giác</h2>
         <p class="section-subtitle">Phần thi Đánh giá năng lực (Chống gian lận · Nhiều mã đề): đối chiếu 3–5 JD và cập nhật trực tiếp sơ đồ lục giác 6 trục.</p>
       </div>
-      <span class="badge-pill">6 phần × 10 chương × 3 bài</span>
     </div>
 
-    <div class="panel-card" style="margin-bottom:16px;">
-      <h3 style="margin:0 0 8px;">1. Chọn ngành &amp; 3–5 Tin tuyển dụng (JD) đối chiếu</h3>
-      <div class="form-group" style="max-width:420px; margin-top:10px;">
-        <label for="compMajorSelect">Ngành học của bạn</label>
+    <div class="panel-card" style="margin-bottom:20px;">
+      <div class="form-group" style="max-width:420px;">
+        <label for="compMajorSelect">Ngành học đối chiếu</label>
         <select id="compMajorSelect" class="form-input">
-          ${state.courses.map((c) => `<option value="${escapeHtml(c.id)}" ${c.id === course.id ? 'selected' : ''}>${escapeHtml(c.title)} (${escapeHtml(c.category)})</option>`).join('')}
+          ${state.courses.map((c) => `<option value="${escapeHtml(c.id)}" ${c.id === course.id ? 'selected' : ''}>${escapeHtml(c.title)}</option>`).join('')}
         </select>
       </div>
-      <div class="jd-grid">
-        ${jds
-          .map((jd) => {
-            const checked = chosenIds.includes(jd.id);
-            return `
-          <label class="jd-card ${checked ? 'selected' : ''}">
-            <input type="checkbox" class="jd-checkbox" value="${escapeHtml(jd.id)}" ${checked ? 'checked' : ''} style="margin-top:4px;" />
-            <div>
-              <div style="font-weight:700; font-size:0.92rem;">${escapeHtml(jd.title)}</div>
-              <div style="font-size:0.8rem; color:var(--muted); margin:3px 0;">${escapeHtml(jd.company)} · ${escapeHtml(jd.roleType)}</div>
-              <div style="font-size:0.76rem; color:var(--navy);">KT ${jd.targets.knowledge} · KNS ${jd.targets.digitalSkills} · NN ${jd.targets.foreignLang}</div>
-            </div>
-          </label>
-        `;
-          })
-          .join('')}
-      </div>
+      <details class="comp-jd-details">
+        <summary class="comp-jd-summary">Đã chọn ${selectedJds.length}/5 tin tuyển dụng mục tiêu</summary>
+        <div class="jd-grid" style="margin-top:12px; margin-bottom:0;">
+          ${jds
+            .map((jd) => {
+              const checked = chosenIds.includes(jd.id);
+              return `
+            <label class="jd-card ${checked ? 'selected' : ''}">
+              <input type="checkbox" class="jd-checkbox" value="${escapeHtml(jd.id)}" ${checked ? 'checked' : ''} style="margin-top:4px;" />
+              <div>
+                <div style="font-weight:700; font-size:0.9rem;">${escapeHtml(jd.title)}</div>
+                <div style="font-size:0.78rem; color:var(--muted); margin-top:2px;">Chuẩn: KT ${jd.targets.knowledge} · KNS ${jd.targets.digitalSkills} · NN ${jd.targets.foreignLang}</div>
+              </div>
+            </label>
+          `;
+            })
+            .join('')}
+        </div>
+      </details>
     </div>
 
     <div class="panel-card" style="margin-bottom:16px;">
@@ -2752,38 +2743,30 @@ function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowl
         </form>
       `
           : `
-      <div class="comp-parts-grid">
-        ${COMPETENCY_DIMENSIONS.map((dim) => {
-          const st = stats[dim.key];
-          const isAct = dim.key === safeDimKey;
-          return `
-            <button class="comp-part-card ${isAct ? 'active' : ''}" data-dim-key="${escapeHtml(dim.key)}" type="button">
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <strong>${escapeHtml(dim.label)}</strong>
-                <span class="badge-pill">${st.avgScore}/100</span>
-              </div>
-              <span style="font-size:0.8rem; color:var(--muted);">Đã làm: ${st.completedCount} / ${st.totalExams} bài</span>
-            </button>
-          `;
-        }).join('')}
-      </div>
-
-      <h4 style="margin:8px 0;">Phần đang chọn: ${escapeHtml(activeDim.label)} — Chọn Chương (1–10) &amp; Bài (1–3)</h4>
-      <div class="chapter-tabs" role="tablist" aria-label="10 chương đánh giá năng lực">
-        ${Array.from({ length: 10 }, (_, chIdx) => {
-          const isChActive = chIdx === activeChapterIdx;
-          return `<button class="chapter-tab ${isChActive ? 'active' : ''}" data-ch-idx="${chIdx}" type="button">Chương ${chIdx + 1}</button>`;
-        }).join('')}
-      </div>
-
-      <div class="exercise-tabs" style="margin-bottom:14px;">
-        ${Array.from({ length: 3 }, (_, bIdx) => {
-          const exIdx = activeChapterIdx * 3 + bIdx;
-          const prevScore = stats[safeDimKey].scoresMap[exIdx];
-          const isDone = typeof prevScore === 'number';
-          const isExAct = exIdx === safeExamIdx;
-          return `<button class="exercise-tab comp-exam-btn ${isDone ? 'done' : ''} ${isExAct ? 'active' : ''}" data-ex-idx="${exIdx}" type="button">Bài ${bIdx + 1}${isDone ? ` (${prevScore}đ)` : ''}</button>`;
-        }).join('')}
+      <div class="comp-select-row">
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="compPartSelect">Phần năng lực (6 phần)</label>
+          <select id="compPartSelect" class="form-input">
+            ${COMPETENCY_DIMENSIONS.map((dim) => `<option value="${escapeHtml(dim.key)}" ${dim.key === safeDimKey ? 'selected' : ''}>${escapeHtml(dim.label)} (${stats[dim.key].avgScore}/100)</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="compChapterSelect">Chương (1–10)</label>
+          <select id="compChapterSelect" class="form-input">
+            ${Array.from({ length: 10 }, (_, chIdx) => `<option value="${chIdx}" ${chIdx === activeChapterIdx ? 'selected' : ''}>Chương ${chIdx + 1}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="compExamSelect">Bài kiểm tra (1–3)</label>
+          <select id="compExamSelect" class="form-input">
+            ${Array.from({ length: 3 }, (_, bIdx) => {
+              const exIdx = activeChapterIdx * 3 + bIdx;
+              const prevScore = stats[safeDimKey].scoresMap[exIdx];
+              return `<option value="${exIdx}" ${exIdx === safeExamIdx ? 'selected' : ''}>Bài ${bIdx + 1}${typeof prevScore === 'number' ? ` (${prevScore}đ)` : ''}</option>`;
+            }).join('')}
+          </select>
+        </div>
+        <span class="badge-pill" style="height:40px; display:inline-flex; align-items:center;">${stats[safeDimKey].completedCount}/30 bài</span>
       </div>
 
       <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin:12px 0 8px;">
@@ -2852,49 +2835,51 @@ function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowl
       }
     </div>
 
-    <div class="two-col-layout">
-      <div class="panel-card radar-wrap">
-        <h3 style="align-self:flex-start; margin:0 0 8px;">3. Sơ đồ lục giác năng lực (Trực tiếp)</h3>
-        ${renderHexagonRadarSvg(aggregatedTargets, currents)}
-      </div>
-
-      <div class="panel-card">
-        <h3 style="margin:0 0 8px;">Khoảng cách năng lực (Skill Gap)</h3>
-        <div style="overflow-x:auto;">
-        <table class="gap-table">
-          <thead>
-            <tr>
-              <th>Tiêu chí</th>
-              <th>JD Mục tiêu</th>
-              <th>Điểm 6 phần</th>
-              <th>Khoảng cách</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${COMPETENCY_DIMENSIONS.map((dim) => {
-              const t = aggregatedTargets[dim.key] || 0;
-              const c = currents[dim.key] || 0;
-              const gap = t - c;
-              return `
-                <tr>
-                  <td><strong>${escapeHtml(dim.label)}</strong><div style="font-size:0.74rem; color:var(--muted);">${escapeHtml(stats[dim.key]?.sourceLabel || '')}</div></td>
-                  <td>${t}</td>
-                  <td>${c}</td>
-                  <td><span class="gap-badge ${gap <= 0 ? 'ok' : 'warn'}">${gap <= 0 ? 'Đạt chuẩn' : `Thiếu ${gap}đ`}</span></td>
-                </tr>
-              `;
-            }).join('')}
-          </tbody>
-        </table>
+    <div class="panel-card">
+      <div class="two-col-layout" style="gap:28px; align-items:center;">
+        <div class="radar-wrap">
+          <h3 style="align-self:flex-start; margin:0 0 8px;">3. Sơ đồ lục giác năng lực</h3>
+          ${renderHexagonRadarSvg(aggregatedTargets, currents)}
         </div>
 
-        <h4 style="margin:14px 0 6px;">Đề xuất kế hoạch học tập</h4>
-        <ul style="margin:6px 0 14px 18px; padding:0; line-height:1.7; font-size:0.88rem;">
-          ${recommendations.map((rec) => `<li>${escapeHtml(rec)}</li>`).join('')}
-        </ul>
-        <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <button id="compOpenCourseBtn" class="btn-outline-orange" type="button">Mở tài liệu ${escapeHtml(course.title)}</button>
-          <button id="compOpenExamBtn" class="btn-secondary" type="button">Phòng luyện thi ngành</button>
+        <div>
+          <h3 style="margin:0 0 8px;">Khoảng cách năng lực (Skill Gap)</h3>
+          <div style="overflow-x:auto;">
+            <table class="gap-table">
+              <thead>
+                <tr>
+                  <th>Tiêu chí</th>
+                  <th>JD Mục tiêu</th>
+                  <th>Điểm hiện tại</th>
+                  <th>Khoảng cách</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${COMPETENCY_DIMENSIONS.map((dim) => {
+                  const t = aggregatedTargets[dim.key] || 0;
+                  const c = currents[dim.key] || 0;
+                  const gap = t - c;
+                  return `
+                    <tr>
+                      <td><strong>${escapeHtml(dim.label)}</strong><div style="font-size:0.74rem; color:var(--muted);">${escapeHtml(stats[dim.key]?.sourceLabel || '')}</div></td>
+                      <td>${t}</td>
+                      <td>${c}</td>
+                      <td><span class="gap-badge ${gap <= 0 ? 'ok' : 'warn'}">${gap <= 0 ? 'Đạt chuẩn' : `Thiếu ${gap}đ`}</span></td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <h4 style="margin:16px 0 6px;">Đề xuất kế hoạch học tập</h4>
+          <ul style="margin:6px 0 14px 18px; padding:0; line-height:1.7; font-size:0.88rem;">
+            ${recommendations.map((rec) => `<li>${escapeHtml(rec)}</li>`).join('')}
+          </ul>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button id="compOpenCourseBtn" class="btn-outline-orange" type="button">Mở tài liệu ${escapeHtml(course.title)}</button>
+            <button id="compOpenExamBtn" class="btn-secondary" type="button">Phòng luyện thi ngành</button>
+          </div>
         </div>
       </div>
     </div>
@@ -2931,24 +2916,24 @@ function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowl
     });
   });
 
-  containerEl.querySelectorAll('.comp-part-card').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      renderCompetencyModule(containerEl, course.id, btn.dataset.dimKey, 0, getValidJdIds(), safeCode, false, safeMode);
+  const partSel = containerEl.querySelector('#compPartSelect');
+  if (partSel) {
+    partSel.addEventListener('change', (e) => {
+      renderCompetencyModule(containerEl, course.id, e.target.value, 0, getValidJdIds(), safeCode, false, safeMode);
     });
-  });
-
-  containerEl.querySelectorAll('.chapter-tab').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const ch = Number(btn.dataset.chIdx);
-      renderCompetencyModule(containerEl, course.id, safeDimKey, ch * 3, getValidJdIds(), safeCode, false, safeMode);
+  }
+  const chSel = containerEl.querySelector('#compChapterSelect');
+  if (chSel) {
+    chSel.addEventListener('change', (e) => {
+      renderCompetencyModule(containerEl, course.id, safeDimKey, Number(e.target.value) * 3, getValidJdIds(), safeCode, false, safeMode);
     });
-  });
-
-  containerEl.querySelectorAll('.comp-exam-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      renderCompetencyModule(containerEl, course.id, safeDimKey, Number(btn.dataset.exIdx), getValidJdIds(), safeCode, false, safeMode);
+  }
+  const exSel = containerEl.querySelector('#compExamSelect');
+  if (exSel) {
+    exSel.addEventListener('change', (e) => {
+      renderCompetencyModule(containerEl, course.id, safeDimKey, Number(e.target.value), getValidJdIds(), safeCode, false, safeMode);
     });
-  });
+  }
 
   if (safeMode === 'quick') {
     let quickSec = 300;
