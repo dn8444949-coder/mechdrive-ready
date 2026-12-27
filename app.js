@@ -7,8 +7,8 @@ const INITIAL_COURSES = [
     category: 'Cơ khí',
     level: 'Chuyên ngành',
     coverTheme: 'cover-orange',
-    progress: 82,
-    downloaded: true,
+    progress: 0,
+    downloaded: false,
     version: '409 tài liệu',
     fileSize: '4.2 MB',
     categoryUrl: 'https://thuvienso.hyute.edu.vn/ky-thuat-co-khi/',
@@ -43,8 +43,8 @@ const INITIAL_COURSES = [
     category: 'Điện - Tự động',
     level: 'Chuyên ngành',
     coverTheme: 'cover-blue',
-    progress: 64,
-    downloaded: true,
+    progress: 0,
+    downloaded: false,
     version: '456 tài liệu',
     fileSize: '6.8 MB',
     categoryUrl: 'https://thuvienso.hyute.edu.vn/co-dien-dien-tu/',
@@ -71,7 +71,7 @@ const INITIAL_COURSES = [
     category: 'Ô tô',
     level: 'Chuyên ngành',
     coverTheme: 'cover-slate',
-    progress: 45,
+    progress: 0,
     downloaded: false,
     version: '243 tài liệu',
     fileSize: '5.1 MB',
@@ -97,7 +97,7 @@ const INITIAL_COURSES = [
     category: 'CNTT',
     level: 'Chuyên ngành',
     coverTheme: 'cover-teal',
-    progress: 50,
+    progress: 0,
     downloaded: false,
     version: '386 tài liệu',
     fileSize: '3.9 MB',
@@ -124,7 +124,7 @@ const INITIAL_COURSES = [
     category: 'Kinh tế',
     level: 'Chuyên ngành',
     coverTheme: 'cover-orange',
-    progress: 30,
+    progress: 0,
     downloaded: false,
     version: '339 tài liệu',
     fileSize: '4.4 MB',
@@ -150,7 +150,7 @@ const INITIAL_COURSES = [
     category: 'Hóa - Môi trường',
     level: 'Chuyên ngành',
     coverTheme: 'cover-teal',
-    progress: 20,
+    progress: 0,
     downloaded: false,
     version: '201 tài liệu',
     fileSize: '4.6 MB',
@@ -176,7 +176,7 @@ const INITIAL_COURSES = [
     category: 'Đại cương',
     level: 'Năm 1-2',
     coverTheme: 'cover-blue',
-    progress: 55,
+    progress: 0,
     downloaded: false,
     version: '140 tài liệu',
     fileSize: '3.5 MB',
@@ -202,7 +202,7 @@ const INITIAL_COURSES = [
     category: 'Ngoại ngữ',
     level: 'Tất cả khóa',
     coverTheme: 'cover-slate',
-    progress: 40,
+    progress: 0,
     downloaded: false,
     version: '139 tài liệu',
     fileSize: '3.2 MB',
@@ -228,7 +228,7 @@ const INITIAL_COURSES = [
     category: 'Sư phạm',
     level: 'Chuyên ngành',
     coverTheme: 'cover-orange',
-    progress: 25,
+    progress: 0,
     downloaded: false,
     version: '94 tài liệu',
     fileSize: '2.9 MB',
@@ -254,7 +254,7 @@ const INITIAL_COURSES = [
     category: 'Dệt may',
     level: 'Chuyên ngành',
     coverTheme: 'cover-teal',
-    progress: 15,
+    progress: 0,
     downloaded: false,
     version: '40 tài liệu',
     fileSize: '3.1 MB',
@@ -280,7 +280,7 @@ const INITIAL_COURSES = [
     category: 'Đại cương',
     level: 'Bắt buộc',
     coverTheme: 'cover-slate',
-    progress: 70,
+    progress: 0,
     downloaded: false,
     version: '153 tài liệu',
     fileSize: '2.7 MB',
@@ -306,7 +306,7 @@ const CERTIFICATES = [
   { name: 'Chứng chỉ Thiết kế Chi tiết máy', status: 'Chưa mở khóa', date: 'Cần hoàn thành học phần 2', score: '—' }
 ];
 
-const STORAGE_KEY = 'mech_ready_state_v21';
+const STORAGE_KEY = 'mech_ready_state_v22';
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -457,6 +457,46 @@ window.addEventListener('unhandledrejection', (e) => {
   const reason = e && e.reason ? e.reason.message || String(e.reason) : 'Unhandled Promise Rejection';
   recordRuntimeError(reason, 'unhandledrejection');
 });
+
+function syncCourseProgress(courseId) {
+  const course = state.courses.find((c) => c.id === courseId);
+  if (!course) return;
+  const cMap = (state.completedExercises && state.completedExercises[courseId]) || {};
+  const completedCount = Object.values(cMap).filter(Boolean).length;
+  course.progress = Math.min(100, Math.round((completedCount / 10) * 100));
+}
+
+function resetLearningProgressState() {
+  state.courses.forEach((c) => {
+    c.progress = 0;
+    c.downloaded = false;
+    delete c.quizPassed;
+  });
+  state.completedExercises = {};
+  state.competencyExamScores = {};
+  state.careerAssessments = [];
+  state.drafts = {};
+  state.draftMcqAnswers = {};
+  state.pendingAttempts = [];
+  Object.keys(draftImageUrls).forEach((k) => {
+    try {
+      if (draftImageUrls[k] && draftImageUrls[k].startsWith('blob:')) URL.revokeObjectURL(draftImageUrls[k]);
+    } catch {
+      // ignore
+    }
+    delete draftImageUrls[k];
+  });
+  if (window.MechDriveStorage && typeof window.MechDriveStorage.openDB === 'function') {
+    window.MechDriveStorage.openDB()
+      .then((db) => {
+        const stores = ['files', 'draft_images'].filter((s) => db.objectStoreNames.contains(s));
+        if (stores.length === 0) return;
+        const tx = db.transaction(stores, 'readwrite');
+        stores.forEach((s) => tx.objectStore(s).clear());
+      })
+      .catch(() => {});
+  }
+}
 
 function saveState() {
   try {
@@ -1329,6 +1369,7 @@ function openExamPage(courseId = 1, exerciseIdx = 0, confirmed = false) {
       completedAt: Date.now(),
       score: typeof scoreVal === 'number' ? scoreVal : prev.score ?? null
     };
+    syncCourseProgress(course.id);
   };
 
   let remainingSec = 180;
@@ -1375,10 +1416,6 @@ function openExamPage(courseId = 1, exerciseIdx = 0, confirmed = false) {
       fb.style.color = correct === questions.length ? '#15803d' : '#111827';
     }
     if (getRole() !== 'guest') {
-      if (correct > 0 && !course.quizPassed) {
-        course.progress = Math.min(100, course.progress + 10);
-        course.quizPassed = true;
-      }
       markExerciseCompleted(score);
       state.pendingAttempts.push({
         id: crypto.randomUUID ? crypto.randomUUID() : `att-${Date.now()}`,
@@ -2966,6 +3003,7 @@ function openAuthPage(mode = 'login', method = 'email') {
             return;
           }
           const u = data.user || {};
+          resetLearningProgressState();
           state.user = {
             loggedIn: true,
             id: u.id || '',
@@ -2979,6 +3017,7 @@ function openAuthPage(mode = 'login', method = 'email') {
           };
           saveState();
           renderMetrics();
+          renderCourses();
           showToast('Đăng ký tài khoản Supabase thành công.');
           showHome();
           return;
@@ -2986,6 +3025,7 @@ function openAuthPage(mode = 'login', method = 'email') {
           showToast('Không thể kết nối Supabase Auth, tạo phiên cục bộ.');
         }
       }
+      resetLearningProgressState();
       state.user = {
         loggedIn: true,
         id: '',
@@ -2999,6 +3039,7 @@ function openAuthPage(mode = 'login', method = 'email') {
       };
       saveState();
       renderMetrics();
+      renderCourses();
       showToast(`Đăng ký thành công tài khoản "${name}".`);
       showHome();
     });
