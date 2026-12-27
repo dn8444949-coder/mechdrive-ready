@@ -3676,8 +3676,8 @@ function openAuthPage(mode = 'login', method = 'email') {
         <p style="margin:0 0 16px; color:var(--muted); font-size:0.88rem;">Tạo tài khoản học viên để lưu nháp bài thi, đồng bộ Cloud và theo dõi chứng chỉ.</p>
         <form id="registerForm">
           <div class="form-group">
-            <label for="regName">Họ và tên</label>
-            <input id="regName" class="form-input" type="text" autocomplete="name" placeholder="Nguyễn Văn A" required />
+            <label for="authNameInput">Họ và tên</label>
+            <input id="authNameInput" class="form-input" type="text" autocomplete="name" minlength="2" maxlength="60" placeholder="Nguyễn Văn A" required />
           </div>
           <div class="auth-two-col" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
             <div class="form-group">
@@ -3959,12 +3959,16 @@ function openAuthPage(mode = 'login', method = 'email') {
         setAuthError('Vui lòng đồng ý với Chính sách bảo mật & Điều khoản sử dụng (NĐ 13/2023/NĐ-CP).');
         return;
       }
-      const nameMod = moderateContent(document.getElementById('regName').value, { maxLength: 80 });
+      const nameMod = moderateContent(document.getElementById('authNameInput').value, { maxLength: 60 });
       if (!nameMod.ok) {
         setAuthError(nameMod.reason);
         return;
       }
       const name = nameMod.sanitized;
+      if (name.length < 2 || name.length > 60) {
+        setAuthError('Họ và tên phải có từ 2 đến 60 ký tự.');
+        return;
+      }
       const studentId = document.getElementById('regStudentId').value.trim();
       const majorId = Number(document.getElementById('regMajor').value) || 1;
       const identifier = document.getElementById('regIdentifier').value.trim();
@@ -4643,6 +4647,10 @@ function openProfilePage() {
           </div>
           <p style="margin:0 0 8px;"><strong>Loại tài khoản:</strong> ${escapeHtml(getRoleLabel(role))}</p>
           <p style="margin:0 0 8px;"><strong>Họ tên:</strong> ${escapeHtml(state.user.name)}</p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:8px 0 10px;">
+            <input id="profileRenameInput" class="form-input" type="text" minlength="2" maxlength="60" value="${escapeHtml(state.user.name)}" placeholder="Đổi họ và tên (2–60 ký tự)..." aria-label="Đổi họ và tên" style="flex:1; min-width:180px;" />
+            <button id="profileRenameBtn" class="btn-solid-orange" type="button">Lưu tên mới</button>
+          </div>
           <p style="margin:0 0 8px;"><strong>Tài khoản:</strong> ${escapeHtml(state.user.identifier || state.user.studentId)}</p>
           <p style="margin:0 0 14px;"><strong>Kết nối hiện tại:</strong> ${state.isOnline ? 'Online' : 'Offline'}</p>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
@@ -4746,6 +4754,30 @@ function openProfilePage() {
   `);
 
   document.getElementById('backHomeProfileBtn').addEventListener('click', showHome);
+  const renameBtn = document.getElementById('profileRenameBtn');
+  const renameInput = document.getElementById('profileRenameInput');
+  if (renameBtn && renameInput) {
+    renameBtn.addEventListener('click', () => {
+      const mod = moderateContent(renameInput.value, { maxLength: 60 });
+      if (!mod.ok) {
+        showToast(mod.reason);
+        return;
+      }
+      const newName = mod.sanitized;
+      if (newName.length < 2 || newName.length > 60) {
+        showToast('Họ và tên phải có từ 2 đến 60 ký tự.');
+        return;
+      }
+      state.user.name = newName;
+      const normCurrent = normalizeIdentifier(state.user.identifier);
+      const userRec = (state.users || []).find((u) => u.normalizedId === normCurrent);
+      if (userRec) userRec.name = newName;
+      saveState();
+      renderMetrics();
+      showToast('Đã cập nhật tên thành công');
+      openProfilePage();
+    });
+  }
   document.getElementById('pageSyncBtn').addEventListener('click', async () => {
     await syncPending();
     openProfilePage();
