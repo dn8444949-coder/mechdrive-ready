@@ -2373,6 +2373,7 @@ function openAuthPage(mode = 'login', method = 'email') {
   const isLogin = mode === 'login';
   const isRegister = mode === 'register';
   const isForgot = mode === 'forgot';
+  const rememberedId = localStorage.getItem('mechdrive_remember_id') || '';
 
   showSubPage(`
     <div class="subpage-topbar">
@@ -2385,6 +2386,8 @@ function openAuthPage(mode = 'login', method = 'email') {
         <button class="auth-tab ${isRegister ? 'active' : ''}" data-mode="register" type="button">Đăng ký</button>
         <button class="auth-tab ${isForgot ? 'active' : ''}" data-mode="forgot" type="button">Quên mật khẩu</button>
       </div>
+
+      <div id="authErrorBox" class="auth-alert hidden" role="alert"></div>
 
       ${
         isLogin
@@ -2402,14 +2405,21 @@ function openAuthPage(mode = 'login', method = 'email') {
             ? `
           <form id="loginEmailForm">
             <div class="form-group">
-              <label for="loginIdentifier">Email hoặc Mã SV</label>
-              <input id="loginIdentifier" class="form-input" type="text" autocomplete="username" placeholder="Nhập email hoặc mã sinh viên" required />
+              <label for="loginIdentifier">Email hoặc Mã sinh viên</label>
+              <input id="loginIdentifier" class="form-input" type="text" autocomplete="username" value="${escapeHtml(rememberedId)}" placeholder="Nhập email hoặc mã sinh viên" required />
             </div>
             <div class="form-group">
               <label for="loginPassword">Mật khẩu</label>
-              <input id="loginPassword" class="form-input" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu" required />
+              <div class="password-wrap">
+                <input id="loginPassword" class="form-input" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu (tối thiểu 6 ký tự)" required />
+                <button class="pw-toggle-btn" data-target="loginPassword" type="button" aria-label="Hiện hoặc ẩn mật khẩu">Hiện</button>
+              </div>
             </div>
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; gap:10px; flex-wrap:wrap;">
+              <label class="auth-check-row">
+                <input id="rememberMeChk" type="checkbox" ${rememberedId ? 'checked' : ''} />
+                <span>Ghi nhớ tài khoản</span>
+              </label>
               <button id="goForgotLink" type="button" style="border:none; background:transparent; color:var(--orange); font-weight:600; cursor:pointer; padding:0;">Quên mật khẩu?</button>
             </div>
             <button class="btn-solid-orange" type="submit" style="width:100%;">Đăng nhập</button>
@@ -2420,13 +2430,13 @@ function openAuthPage(mode = 'login', method = 'email') {
             <div class="form-group">
               <label for="otpPhone">Số điện thoại</label>
               <div style="display:flex; gap:8px;">
-                <input id="otpPhone" class="form-input" style="flex:1;" type="tel" placeholder="0987 654 321" value="0987654321" required />
+                <input id="otpPhone" class="form-input" style="flex:1;" type="tel" autocomplete="tel" placeholder="Nhập số điện thoại (VD: 0987654321)" required />
                 <button id="sendLoginOtpBtn" class="btn-outline-orange" type="button">Gửi OTP</button>
               </div>
             </div>
             <div class="form-group">
               <label for="otpCodeInput">Mã OTP (6 số)</label>
-              <input id="otpCodeInput" class="form-input" type="text" placeholder="Nhập mã OTP vừa nhận" required />
+              <input id="otpCodeInput" class="form-input" type="text" autocomplete="one-time-code" inputmode="numeric" placeholder="Nhập mã OTP vừa nhận" required />
             </div>
             <button class="btn-solid-orange" type="submit" style="width:100%;">Xác nhận OTP &amp; Đăng nhập</button>
           </form>
@@ -2449,11 +2459,23 @@ function openAuthPage(mode = 'login', method = 'email') {
         isRegister
           ? `
         <h2 style="margin-bottom:6px;">Đăng ký tài khoản mới</h2>
-        <p style="margin:0 0 16px; color:var(--muted); font-size:0.88rem;">Tạo tài khoản và chọn vai trò (RBAC) để kiểm thử phân quyền.</p>
+        <p style="margin:0 0 16px; color:var(--muted); font-size:0.88rem;">Tạo tài khoản học viên để lưu nháp bài thi, đồng bộ Cloud và theo dõi chứng chỉ.</p>
         <form id="registerForm">
           <div class="form-group">
             <label for="regName">Họ và tên</label>
-            <input id="regName" class="form-input" type="text" placeholder="Nguyễn Văn A" required />
+            <input id="regName" class="form-input" type="text" autocomplete="name" placeholder="Nguyễn Văn A" required />
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div class="form-group">
+              <label for="regStudentId">Mã sinh viên</label>
+              <input id="regStudentId" class="form-input" type="text" placeholder="VD: 10426045" required />
+            </div>
+            <div class="form-group">
+              <label for="regMajor">Ngành học</label>
+              <select id="regMajor" class="form-input">
+                ${state.courses.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.title)}</option>`).join('')}
+              </select>
+            </div>
           </div>
           <div class="form-group">
             <label for="regIdentifier">Email hoặc Số điện thoại</label>
@@ -2461,13 +2483,17 @@ function openAuthPage(mode = 'login', method = 'email') {
           </div>
           <div class="form-group">
             <label for="regPassword">Mật khẩu</label>
-            <input id="regPassword" class="form-input" type="password" autocomplete="new-password" placeholder="Tối thiểu 6 ký tự" required />
+            <div class="password-wrap">
+              <input id="regPassword" class="form-input" type="password" autocomplete="new-password" placeholder="Tối thiểu 6 ký tự" required />
+              <button class="pw-toggle-btn" data-target="regPassword" type="button" aria-label="Hiện hoặc ẩn mật khẩu">Hiện</button>
+            </div>
           </div>
           <div class="form-group">
-            <label for="regRole">Vai trò (RBAC)</label>
-            <select id="regRole" class="form-input">
-              <option value="user">User (Người dùng thường)</option>
-            </select>
+            <label for="regConfirmPassword">Xác nhận mật khẩu</label>
+            <div class="password-wrap">
+              <input id="regConfirmPassword" class="form-input" type="password" autocomplete="new-password" placeholder="Nhập lại mật khẩu" required />
+              <button class="pw-toggle-btn" data-target="regConfirmPassword" type="button" aria-label="Hiện hoặc ẩn mật khẩu">Hiện</button>
+            </div>
           </div>
           <button class="btn-solid-orange" type="submit" style="width:100%;">Tạo tài khoản &amp; Đăng nhập</button>
         </form>
@@ -2501,7 +2527,10 @@ function openAuthPage(mode = 'login', method = 'email') {
           </div>
           <div class="form-group">
             <label for="forgotNewPass">Mật khẩu mới</label>
-            <input id="forgotNewPass" class="form-input" type="password" autocomplete="new-password" placeholder="Nhập mật khẩu mới" required />
+            <div class="password-wrap">
+              <input id="forgotNewPass" class="form-input" type="password" autocomplete="new-password" placeholder="Tối thiểu 6 ký tự" required />
+              <button class="pw-toggle-btn" data-target="forgotNewPass" type="button" aria-label="Hiện hoặc ẩn mật khẩu">Hiện</button>
+            </div>
           </div>
           <button class="btn-solid-orange" type="submit" style="width:100%;">Xác nhận đặt lại mật khẩu</button>
         </form>
@@ -2510,6 +2539,28 @@ function openAuthPage(mode = 'login', method = 'email') {
       }
     </div>
   `);
+
+  const setAuthError = (msg) => {
+    const box = document.getElementById('authErrorBox');
+    if (!box) return;
+    if (!msg) {
+      box.textContent = '';
+      box.classList.add('hidden');
+    } else {
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+  };
+
+  subPageView.querySelectorAll('.pw-toggle-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = document.getElementById(btn.dataset.target);
+      if (!target) return;
+      const isHidden = target.type === 'password';
+      target.type = isHidden ? 'text' : 'password';
+      btn.textContent = isHidden ? 'Ẩn' : 'Hiện';
+    });
+  });
 
   document.getElementById('backHomeAuthBtn').addEventListener('click', showHome);
   subPageView.querySelectorAll('.auth-tab[data-mode]').forEach((btn) => {
@@ -2526,8 +2577,23 @@ function openAuthPage(mode = 'login', method = 'email') {
   if (loginEmailForm) {
     loginEmailForm.addEventListener('submit', async (e) => {
       e.preventDefault();
+      setAuthError('');
       const id = document.getElementById('loginIdentifier').value.trim();
       const pw = document.getElementById('loginPassword').value;
+      const remember = document.getElementById('rememberMeChk')?.checked;
+      if (!id) {
+        setAuthError('Vui lòng nhập Email hoặc Mã sinh viên.');
+        return;
+      }
+      if (pw.length < 6) {
+        setAuthError('Mật khẩu phải có ít nhất 6 ký tự.');
+        return;
+      }
+      if (remember) {
+        localStorage.setItem('mechdrive_remember_id', id);
+      } else {
+        localStorage.removeItem('mechdrive_remember_id');
+      }
       const cfg = window.MechDriveStorage?.getSupabaseConfig?.();
       if (cfg && cfg.url && cfg.anonKey && state.isOnline) {
         try {
@@ -2538,7 +2604,7 @@ function openAuthPage(mode = 'login', method = 'email') {
           });
           const data = await res.json();
           if (!res.ok) {
-            showToast(data.error_description || data.msg || 'Đăng nhập Supabase thất bại.');
+            setAuthError(data.error_description || data.msg || 'Sai tài khoản hoặc mật khẩu.');
             return;
           }
           const u = data.user || {};
@@ -2554,7 +2620,8 @@ function openAuthPage(mode = 'login', method = 'email') {
             role,
             name: u.user_metadata?.full_name || id.split('@')[0],
             identifier: u.email || id,
-            studentId: (u.id || '').slice(0, 8) || 'SV-CLOUD',
+            studentId: u.user_metadata?.student_id || (u.id || '').slice(0, 8) || 'SV-CLOUD',
+            majorId: Number(u.user_metadata?.major_id) || 1,
             provider: 'supabase',
             accessToken: data.access_token || ''
           };
@@ -2567,10 +2634,6 @@ function openAuthPage(mode = 'login', method = 'email') {
           showToast('Không thể kết nối Supabase Auth, chuyển sang phiên cục bộ.');
         }
       }
-      if (pw.length < 6) {
-        showToast('Mật khẩu tối thiểu 6 ký tự.');
-        return;
-      }
       state.user = {
         loggedIn: true,
         id: '',
@@ -2578,6 +2641,7 @@ function openAuthPage(mode = 'login', method = 'email') {
         name: id.includes('@') ? id.split('@')[0] : id,
         identifier: id,
         studentId: `SV-${Math.floor(1000 + Math.random() * 9000)}`,
+        majorId: 1,
         provider: 'local',
         accessToken: ''
       };
@@ -2591,6 +2655,12 @@ function openAuthPage(mode = 'login', method = 'email') {
   const sendLoginOtpBtn = document.getElementById('sendLoginOtpBtn');
   if (sendLoginOtpBtn) {
     sendLoginOtpBtn.addEventListener('click', () => {
+      setAuthError('');
+      const phone = document.getElementById('otpPhone').value.trim();
+      if (!/^[0-9+\s]{9,15}$/.test(phone)) {
+        setAuthError('Số điện thoại chưa hợp lệ (9–15 chữ số).');
+        return;
+      }
       demoOtpCode = String(Math.floor(100000 + Math.random() * 900000));
       showToast('Đã gửi mã xác thực qua kênh đã chọn (cần cấu hình Supabase Auth/SMS để nhận mã thật).');
     });
@@ -2600,13 +2670,14 @@ function openAuthPage(mode = 'login', method = 'email') {
   if (loginOtpForm) {
     loginOtpForm.addEventListener('submit', (e) => {
       e.preventDefault();
+      setAuthError('');
       const phone = document.getElementById('otpPhone').value.trim();
       const code = document.getElementById('otpCodeInput').value.trim();
       if (!demoOtpCode || code !== demoOtpCode) {
-        showToast('Mã OTP chưa đúng hoặc chưa được gửi.');
+        setAuthError('Mã OTP chưa đúng hoặc chưa được gửi.');
         return;
       }
-      state.user = { loggedIn: true, id: '', role: 'user', name: `Học viên (${phone})`, identifier: phone, studentId: phone.slice(-6), provider: 'otp', accessToken: '' };
+      state.user = { loggedIn: true, id: '', role: 'user', name: `Học viên (${phone})`, identifier: phone, studentId: phone.slice(-6), majorId: 1, provider: 'otp', accessToken: '' };
       demoOtpCode = null;
       saveState();
       renderMetrics();
@@ -2618,19 +2689,25 @@ function openAuthPage(mode = 'login', method = 'email') {
   subPageView.querySelectorAll('.social-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const provider = btn.dataset.social;
+      const cfg = window.MechDriveStorage?.getSupabaseConfig?.();
+      if (cfg && cfg.url && cfg.anonKey && state.isOnline) {
+        window.open(`${cfg.url}/auth/v1/authorize?provider=${encodeURIComponent(provider.toLowerCase())}`, '_blank', 'noopener');
+        return;
+      }
       state.user = {
         loggedIn: true,
         id: '',
         role: 'user',
-        name: `Tài khoản ${provider}`,
+        name: `Tài khoản ${provider} (Thử nghiệm)`,
         identifier: `user@${provider.toLowerCase()}.com`,
         studentId: provider.toUpperCase(),
+        majorId: 1,
         provider: provider.toLowerCase(),
         accessToken: ''
       };
       saveState();
       renderMetrics();
-      showToast(`Đăng nhập nhanh qua ${provider} thành công.`);
+      showToast(`Đăng nhập nhanh qua ${provider} (phiên thử nghiệm cục bộ).`);
       showHome();
     });
   });
@@ -2639,25 +2716,52 @@ function openAuthPage(mode = 'login', method = 'email') {
   if (registerForm) {
     registerForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const name = document.getElementById('regName').value.trim();
-      const identifier = document.getElementById('regIdentifier').value.trim();
-      const password = document.getElementById('regPassword').value;
-      const role = 'user';
-      if (password.length < 6) {
-        showToast('Mật khẩu tối thiểu 6 ký tự.');
+      setAuthError('');
+      const nameMod = moderateContent(document.getElementById('regName').value, { maxLength: 80 });
+      if (!nameMod.ok) {
+        setAuthError(nameMod.reason);
         return;
       }
+      const name = nameMod.sanitized;
+      const studentId = document.getElementById('regStudentId').value.trim();
+      const majorId = Number(document.getElementById('regMajor').value) || 1;
+      const identifier = document.getElementById('regIdentifier').value.trim();
+      const password = document.getElementById('regPassword').value;
+      const confirmPassword = document.getElementById('regConfirmPassword').value;
+      const role = 'user';
+
+      if (!studentId || studentId.length < 4) {
+        setAuthError('Mã sinh viên phải có ít nhất 4 ký tự.');
+        return;
+      }
+      if (!identifier.includes('@') && !/^[0-9+\s]{9,15}$/.test(identifier)) {
+        setAuthError('Vui lòng nhập Email hợp lệ hoặc Số điện thoại 9–15 số.');
+        return;
+      }
+      if (password.length < 6) {
+        setAuthError('Mật khẩu phải có ít nhất 6 ký tự.');
+        return;
+      }
+      if (password !== confirmPassword) {
+        setAuthError('Xác nhận mật khẩu chưa khớp.');
+        return;
+      }
+
       const cfg = window.MechDriveStorage?.getSupabaseConfig?.();
       if (cfg && cfg.url && cfg.anonKey && state.isOnline && identifier.includes('@')) {
         try {
           const res = await fetch(`${cfg.url}/auth/v1/signup`, {
             method: 'POST',
             headers: { apikey: cfg.anonKey, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email: identifier, password, data: { full_name: name } })
+            body: JSON.stringify({
+              email: identifier,
+              password,
+              data: { full_name: name, student_id: studentId, major_id: majorId }
+            })
           });
           const data = await res.json();
           if (!res.ok) {
-            showToast(data.error_description || data.msg || 'Đăng ký Supabase thất bại.');
+            setAuthError(data.error_description || data.msg || 'Đăng ký Supabase thất bại.');
             return;
           }
           const u = data.user || {};
@@ -2667,13 +2771,14 @@ function openAuthPage(mode = 'login', method = 'email') {
             role,
             name,
             identifier,
-            studentId: (u.id || '').slice(0, 8) || `SV-${Math.floor(1000 + Math.random() * 9000)}`,
+            studentId,
+            majorId,
             provider: 'supabase',
             accessToken: data.access_token || ''
           };
           saveState();
           renderMetrics();
-          showToast('Đăng ký Supabase thành công (User).');
+          showToast('Đăng ký tài khoản Supabase thành công.');
           showHome();
           return;
         } catch {
@@ -2686,13 +2791,14 @@ function openAuthPage(mode = 'login', method = 'email') {
         role,
         name,
         identifier,
-        studentId: `SV-${Math.floor(1000 + Math.random() * 9000)}`,
+        studentId,
+        majorId,
         provider: 'local',
         accessToken: ''
       };
       saveState();
       renderMetrics();
-      showToast(`Đăng ký thành công với quyền ${getRoleLabel(role)}.`);
+      showToast(`Đăng ký thành công tài khoản "${name}".`);
       showHome();
     });
   }
