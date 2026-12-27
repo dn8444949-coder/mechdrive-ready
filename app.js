@@ -2356,12 +2356,16 @@ function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowl
 }
 
 function openCompetencyPage(courseId = 1) {
-  showHome();
-  const sec = document.getElementById('homeCompetencySection');
-  if (sec) {
-    renderCompetencyModule(sec, courseId, 'knowledge', 0, null);
-    sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
+  syncNavActive('competency');
+  showSubPage(`
+    <div class="subpage-topbar">
+      <button id="backHomeCompBtn" class="back-btn" type="button">← Quay lại trang chủ</button>
+      <span class="badge-pill">Đánh giá năng lực nghề nghiệp</span>
+    </div>
+    <div id="competencyPageMount" class="panel-card"></div>
+  `);
+  document.getElementById('backHomeCompBtn').addEventListener('click', showHome);
+  renderCompetencyModule(document.getElementById('competencyPageMount'), courseId, 'knowledge', 0, null);
 }
 
 // Trang Đăng nhập / Đăng ký / Quên mật khẩu (Normal Page)
@@ -3547,6 +3551,5 @@ function ensureOfflinePackagesSeeded() {
 
 ensureOfflinePackagesSeeded();
 renderMetrics();
-renderCompetencyModule(document.getElementById('homeCompetencySection'), 1, 'knowledge', 0, null);
 renderCourses();
 runSplashChecks();
