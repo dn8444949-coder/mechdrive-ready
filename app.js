@@ -836,6 +836,7 @@ function renderMetrics() {
   if (drawerAdminNav) drawerAdminNav.classList.toggle('hidden', !isAdminPrivilege(role));
   if (drawerAuthNav) drawerAuthNav.textContent = role === 'guest' ? 'Đăng nhập / Đăng ký' : 'Chuyển tài khoản';
   syncUserStatsToRoster();
+  renderHomePersonalHub();
   renderHomeBulletin();
   renderHomeLeaderboard();
 
@@ -957,6 +958,82 @@ function renderHomeBulletin() {
       }
     });
   });
+}
+
+function renderHomePersonalHub() {
+  const host = document.getElementById('homePersonalHub');
+  if (!host) return;
+  const role = getRole();
+  const comp = getStudentCompetency();
+  const downloadedCount = state.courses.filter((c) => c.downloaded).length;
+  const pendingCount = state.pendingAttempts.filter((a) => a.status === 'pending').length;
+  const nextCourse = state.courses.find((c) => (c.progress || 0) < 100) || state.courses[0];
+  const quickCount = Object.keys(state.quickCompetencyScores || {}).length;
+
+  const tier =
+    comp.completedCount >= 14 ? 'Hạng Vàng' : comp.completedCount >= 7 ? 'Hạng Bạc' : 'Hạng Đồng';
+  const badges = [
+    { label: 'Khởi động', earned: comp.completedCount >= 1 || role !== 'guest' },
+    { label: 'Sơ đồ 6 cạnh', earned: quickCount > 0 },
+    { label: 'Chuyên cần (7+)', earned: comp.completedCount >= 7 },
+    { label: 'Offline Ready', earned: downloadedCount >= 2 }
+  ];
+
+  host.innerHTML = `
+    <div class="personal-hub-grid">
+      <div class="hub-card hub-card-blue">
+        <span class="hub-tag">Mục tiêu &amp; Tiến độ</span>
+        <strong style="font-size:0.96rem; color:var(--navy);">Hoàn thành ${comp.completedCount} bài tập</strong>
+        <div style="font-size:0.82rem; color:var(--muted);">Đã tải ${downloadedCount}/${state.courses.length} gói Offline · Điểm TB: <strong>${escapeHtml(comp.avgScore)}</strong></div>
+        <div class="course-progress-track" style="margin-top:auto;">
+          <div class="course-progress-fill" style="width:${Math.min(100, Math.round((comp.completedCount / 10) * 100))}%; background:var(--royal);"></div>
+        </div>
+      </div>
+
+      <div class="hub-card hub-card-amber">
+        <span class="hub-tag">Việc cần làm ngay</span>
+        <strong style="font-size:0.96rem; color:var(--navy);">${
+          pendingCount > 0
+            ? `${pendingCount} bài đang chờ đồng bộ`
+            : nextCourse
+              ? `Ôn tập: ${escapeHtml(nextCourse.title)}`
+              : 'Đánh giá năng lực 6 cạnh'
+        }</strong>
+        <div style="font-size:0.82rem; color:var(--muted);">${
+          quickCount === 0
+            ? 'Làm bài test nhanh 12 câu để vẽ sơ đồ lục giác của bạn.'
+            : 'Tiếp tục hoàn thành học phần để mở khóa chứng chỉ MDR.'
+        }</div>
+        <div style="margin-top:auto;">
+          <button id="hubActionBtn" class="btn-solid-orange" type="button" style="height:34px; font-size:0.82rem;">${
+            quickCount === 0 ? 'Đánh giá 6 cạnh →' : 'Học tiếp ngay →'
+          }</button>
+        </div>
+      </div>
+
+      <div class="hub-card">
+        <span class="hub-tag">Huy hiệu &amp; Hạng</span>
+        <strong style="font-size:0.96rem; color:var(--navy);">${escapeHtml(tier)} · ${badges.filter((b) => b.earned).length}/${badges.length} huy hiệu</strong>
+        <div class="hub-badge-list" style="margin-top:auto;">
+          ${badges
+            .map((b) => `<span class="hub-badge-pill ${b.earned ? 'earned' : ''}">${b.earned ? '✓ ' : ''}${escapeHtml(b.label)}</span>`)
+            .join('')}
+        </div>
+      </div>
+    </div>
+  `;
+
+  const actionBtn = host.querySelector('#hubActionBtn');
+  if (actionBtn) {
+    actionBtn.addEventListener('click', () => {
+      if (quickCount === 0) {
+        syncNavActive('competency');
+        openCompetencyPage(1);
+      } else if (nextCourse) {
+        openCoursePage(nextCourse.id);
+      }
+    });
+  }
 }
 
 function renderHomeLeaderboard() {
