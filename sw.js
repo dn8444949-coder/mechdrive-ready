@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mechdrive-ready-shell-v22';
+const CACHE_NAME = 'mechdrive-ready-shell-v23';
 const SHELL_ASSETS = [
   './',
   './index.html',

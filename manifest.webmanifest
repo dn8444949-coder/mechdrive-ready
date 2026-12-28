@@ -1,7 +1,7 @@
 {
   "name": "MechDrive Ready",
   "short_name": "MechDrive",
-  "description": "Nền tảng học tập và luyện thi Offline-first",
+  "description": "Phân tích yêu cầu tuyển dụng & Thiết kế kế hoạch phát triển năng lực nghề nghiệp: chọn 3–5 JD ngành học, phân tích 6 nhóm năng lực, chỉ rõ khoảng cách năng lực (Skill Gap) và đề xuất lộ trình học tập cho sinh viên.",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait-primary",

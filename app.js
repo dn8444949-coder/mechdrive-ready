@@ -829,8 +829,8 @@ function renderMetrics() {
   if (infoTitleEl) {
     infoTitleEl.textContent =
       role === 'guest'
-        ? 'Luyện thi & Học chuyên ngành mọi lúc'
-        : `Xin chào ${state.user.name} — Sẵn sàng luyện thi mọi lúc`;
+        ? 'Phân tích yêu cầu tuyển dụng & Thiết kế kế hoạch phát triển năng lực nghề nghiệp'
+        : `Xin chào ${state.user.name} — Phân tích yêu cầu tuyển dụng & Phát triển năng lực`;
   }
   if (adminTopBtn) adminTopBtn.classList.toggle('hidden', !isAdminPrivilege(role));
   if (drawerAdminNav) drawerAdminNav.classList.toggle('hidden', !isAdminPrivilege(role));
@@ -3044,8 +3044,8 @@ function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowl
   containerEl.innerHTML = `
     <div class="section-header" style="margin-bottom:18px;">
       <div>
-        <h2 class="section-title">Đánh giá năng lực &amp; Sơ đồ lục giác</h2>
-        <p class="section-subtitle">Phần thi Đánh giá năng lực (Chống gian lận · Nhiều mã đề): đối chiếu 3–5 JD và cập nhật trực tiếp sơ đồ lục giác 6 trục.</p>
+        <h2 class="section-title">Phân tích yêu cầu tuyển dụng &amp; Thiết kế kế hoạch phát triển năng lực nghề nghiệp</h2>
+        <p class="section-subtitle">1) Chọn 3–5 tin tuyển dụng (JD) ngành học · 2) Phân tích kiến thức, kỹ năng mềm, kỹ năng số, ngoại ngữ, kinh nghiệm &amp; thái độ · 3) Chỉ rõ khoảng cách năng lực (Skill Gap) và đề xuất kế hoạch học tập.</p>
       </div>
     </div>
 

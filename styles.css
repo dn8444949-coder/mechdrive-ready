@@ -2656,6 +2656,14 @@ body {
   }
 }
 
+.hero-pillars {
+  margin: 8px 0 14px;
+  padding-left: 20px;
+  font-size: 0.88rem;
+  color: var(--ink);
+  line-height: 1.6;
+}
+
 .site-footer {
   background: #ffffff;
   border: 1px solid var(--border);
