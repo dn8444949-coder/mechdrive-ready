@@ -1050,17 +1050,19 @@ function renderHomePersonalHub() {
 let cloudLeaderboardRows = [];
 let lastLeaderboardFetchAt = 0;
 
-function refreshCloudLeaderboard() {
-  if (!state.isOnline || !window.MechDriveStorage?.fetchPublicLeaderboard) return;
+function refreshCloudLeaderboard(force = false) {
+  if (!state.isOnline || !window.MechDriveStorage?.fetchPublicLeaderboard) return Promise.resolve(false);
   const now = Date.now();
-  if (now - lastLeaderboardFetchAt < 12000) return;
+  if (!force && now - lastLeaderboardFetchAt < 12000) return Promise.resolve(false);
   lastLeaderboardFetchAt = now;
-  window.MechDriveStorage.fetchPublicLeaderboard().then((res) => {
+  return window.MechDriveStorage.fetchPublicLeaderboard().then((res) => {
     if (res && res.ok && Array.isArray(res.rows)) {
       cloudLeaderboardRows = res.rows;
       renderHomeLeaderboard(true);
+      return true;
     }
-  }).catch(() => {});
+    return false;
+  }).catch(() => false);
 }
 
 function renderHomeLeaderboard(skipCloudFetch = false) {
@@ -1104,11 +1106,12 @@ function renderHomeLeaderboard(skipCloudFetch = false) {
     .slice(0, 10);
 
   host.innerHTML = `
-    <div class="section-header" style="margin-bottom:6px;">
+    <div class="section-header" style="margin-bottom:6px; gap:10px; align-items:flex-start;">
       <div>
         <h2 class="section-title" style="margin-bottom:2px;">Bảng xếp hạng học viên</h2>
         <p class="section-subtitle">Xếp hạng theo Điểm trung bình &amp; Số bài hoàn thành (${cloudLeaderboardRows.length ? 'Đã đồng bộ máy chủ chung' : 'Cục bộ'}).</p>
       </div>
+      <button id="reloadLeaderboardBtn" class="btn-outline-orange" type="button" style="height:34px; padding:0 12px; font-size:0.82rem; white-space:nowrap; flex-shrink:0;" title="Tải lại bảng xếp hạng">↻ Làm mới</button>
     </div>
     ${
       eligible.length === 0
@@ -1141,6 +1144,24 @@ function renderHomeLeaderboard(skipCloudFetch = false) {
       </div>`
     }
   `;
+
+  const reloadLbBtn = host.querySelector('#reloadLeaderboardBtn');
+  if (reloadLbBtn) {
+    reloadLbBtn.addEventListener('click', async () => {
+      if (!state.isOnline) {
+        showToast('Đang Offline, hiển thị bảng xếp hạng cục bộ.');
+        return;
+      }
+      reloadLbBtn.disabled = true;
+      reloadLbBtn.textContent = 'Đang tải...';
+      const ok = await refreshCloudLeaderboard(true);
+      if (document.body.contains(reloadLbBtn)) {
+        reloadLbBtn.disabled = false;
+        reloadLbBtn.textContent = '↻ Làm mới';
+      }
+      showToast(ok ? 'Đã cập nhật Bảng xếp hạng mới nhất.' : 'Không thể tải dữ liệu mới lúc này.');
+    });
+  }
 }
 
 function renderCourses() {
