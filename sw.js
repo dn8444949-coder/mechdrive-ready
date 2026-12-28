@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mechdrive-ready-shell-v31';
+const CACHE_NAME = 'mechdrive-ready-shell-v32';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -56,7 +56,7 @@ self.addEventListener('fetch', (event) => {
           return res;
         })
         .catch(() =>
-          caches.match(event.request).then((cached) => {
+          caches.match(event.request, { ignoreSearch: true }).then((cached) => {
             if (cached) return cached;
             if (event.request.mode === 'navigate') {
               return caches.match('./offline.html');

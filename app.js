@@ -2687,8 +2687,9 @@ function openCertificatesPage(initialVerifyCode = '') {
     verifyResult.innerHTML = `<div style="padding:10px 12px; border-radius:8px; background:#fef2f2; border:1px solid #fca5a5; color:#b91c1c;">Không tìm thấy chứng chỉ mang mã <strong>${escapeHtml(code)}</strong> trên hệ thống.</div>`;
   };
   document.getElementById('certVerifyBtn').addEventListener('click', runCertVerify);
-  if (initialVerifyCode) {
-    verifyInput.value = initialVerifyCode;
+  const safeInitialVerify = typeof initialVerifyCode === 'string' ? initialVerifyCode.trim() : '';
+  if (safeInitialVerify) {
+    verifyInput.value = safeInitialVerify;
     runCertVerify();
   }
 }
@@ -4087,20 +4088,8 @@ function openAuthPage(mode = 'login', method = 'email') {
         saveState();
         renderMetrics();
         renderCourses();
-        if (state.isOnline && window.MechDriveStorage?.syncLeaderboardMember) {
-          window.MechDriveStorage.syncLeaderboardMember({
-            identifier: newUser.normalizedId,
-            name: newUser.name,
-            avgScore: 0,
-            completedCount: 0,
-            locked: false,
-            cheatCount: 0,
-            avatar: ''
-          }).then(() => {
-            lastLeaderboardFetchAt = 0;
-            refreshCloudLeaderboard();
-          }).catch(() => {});
-        }
+        lastLeaderboardFetchAt = 0;
+        refreshCloudLeaderboard(true);
 
         overlay.querySelector('#pinStepBox').classList.add('hidden');
         overlay.querySelector('#keyStepBox').classList.remove('hidden');
@@ -5248,7 +5237,7 @@ if (heroCompBtn) {
   });
 }
 
-document.getElementById('certBtn').addEventListener('click', openCertificatesPage);
+document.getElementById('certBtn').addEventListener('click', () => openCertificatesPage());
 document.getElementById('profileBtn').addEventListener('click', openProfilePage);
 document.getElementById('adminTopBtn').addEventListener('click', openAdminPage);
 const privacyBtn = document.getElementById('openPrivacyBtn');
