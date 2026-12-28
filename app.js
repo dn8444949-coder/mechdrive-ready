@@ -3642,20 +3642,10 @@ function openAuthPage(mode = 'login', method = 'email') {
           </form>
         `
             : `
-          <form id="loginOtpForm">
-            <div class="form-group">
-              <label for="otpPhone">Số điện thoại</label>
-              <div style="display:flex; gap:8px;">
-                <input id="otpPhone" class="form-input" style="flex:1;" type="tel" autocomplete="tel" placeholder="Nhập số điện thoại (VD: 0987654321)" required />
-                <button id="sendLoginOtpBtn" class="btn-outline-orange" type="button">Gửi OTP</button>
-              </div>
-            </div>
-            <div class="form-group">
-              <label for="otpCodeInput">Mã OTP (6 số)</label>
-              <input id="otpCodeInput" class="form-input" type="text" autocomplete="one-time-code" inputmode="numeric" placeholder="Nhập mã OTP vừa nhận" required />
-            </div>
-            <button class="btn-solid-orange" type="submit" style="width:100%;">Xác nhận OTP &amp; Đăng nhập</button>
-          </form>
+          <div id="otpNoticeBox" class="state-box" style="padding:18px; text-align:left;">
+            <p style="margin:0 0 12px; font-weight:600; color:var(--navy);">Tính năng gửi mã OTP sẽ được cập nhật trong phiên bản sau. Vui lòng sử dụng Email (Gmail) và mật khẩu.</p>
+            <button id="switchToEmailMethodBtn" class="btn-solid-orange" type="button">Quay lại Email / Mật khẩu</button>
+          </div>
         `
         }
 
@@ -3725,25 +3715,18 @@ function openAuthPage(mode = 'login', method = 'email') {
         isForgot
           ? `
         <h1 style="font-size:1.35rem; margin:0 0 6px;">Khôi phục mật khẩu</h1>
-        <p style="margin:0 0 16px; color:var(--muted); font-size:0.88rem;">Nhận mã OTP hoặc link xác thực qua Email / SMS để đặt lại mật khẩu.</p>
+        <p style="margin:0 0 16px; color:var(--muted); font-size:0.88rem;">Tính năng gửi mã OTP qua Email/SMS đang tạm đóng. Bạn có thể đặt lại mật khẩu bằng Mã PIN 6 số hoặc Key bảo mật 20 ký tự.</p>
         <form id="forgotForm">
           <div class="form-group">
-            <label for="forgotChannel">Kênh nhận xác thực</label>
-            <select id="forgotChannel" class="form-input">
-              <option value="email">Email (Link / OTP)</option>
-              <option value="sms">SMS (Mã OTP)</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="forgotTarget">Email hoặc Số điện thoại</label>
+            <label for="forgotTarget">Email (Gmail) hoặc Số điện thoại đã đăng ký</label>
             <div style="display:flex; gap:8px;">
               <input id="forgotTarget" class="form-input" style="flex:1;" type="text" autocomplete="username" placeholder="Nhập email hoặc số điện thoại" required />
-              <button id="sendResetOtpBtn" class="btn-outline-orange" type="button">Gửi mã</button>
+              <button id="sendResetOtpBtn" class="btn-outline-orange" type="button">Gửi OTP</button>
             </div>
           </div>
           <div class="form-group">
-            <label for="forgotOtp">Mã xác thực OTP</label>
-            <input id="forgotOtp" class="form-input" type="text" autocomplete="one-time-code" placeholder="Nhập mã 6 số" required />
+            <label for="forgotOtp">Mã PIN 6 số hoặc Key bảo mật 20 ký tự</label>
+            <input id="forgotOtp" class="form-input" type="text" placeholder="Nhập mã PIN 6 số hoặc Key 20 ký tự" required />
           </div>
           <div class="form-group">
             <label for="forgotNewPass">Mật khẩu mới</label>
@@ -3787,8 +3770,18 @@ function openAuthPage(mode = 'login', method = 'email') {
     btn.addEventListener('click', () => openAuthPage(btn.dataset.mode, method));
   });
   subPageView.querySelectorAll('.auth-tab[data-method]').forEach((btn) => {
-    btn.addEventListener('click', () => openAuthPage('login', btn.dataset.method));
+    btn.addEventListener('click', () => {
+      if (btn.dataset.method === 'otp') {
+        showToast('Tính năng gửi mã OTP sẽ được cập nhật trong phiên bản sau. Vui lòng sử dụng Email (Gmail) và mật khẩu.');
+      }
+      openAuthPage('login', btn.dataset.method);
+    });
   });
+
+  const switchToEmailMethodBtn = document.getElementById('switchToEmailMethodBtn');
+  if (switchToEmailMethodBtn) {
+    switchToEmailMethodBtn.addEventListener('click', () => openAuthPage('login', 'email'));
+  }
 
   const goForgotLink = document.getElementById('goForgotLink');
   if (goForgotLink) goForgotLink.addEventListener('click', () => openAuthPage('forgot'));
@@ -3851,73 +3844,6 @@ function openAuthPage(mode = 'login', method = 'email') {
       saveState();
       renderMetrics();
       showToast(`Đăng nhập thành công (${getRoleLabel(matched.role)}).`);
-      showHome();
-    });
-  }
-
-  const sendLoginOtpBtn = document.getElementById('sendLoginOtpBtn');
-  if (sendLoginOtpBtn) {
-    sendLoginOtpBtn.addEventListener('click', () => {
-      setAuthError('');
-      const phone = document.getElementById('otpPhone').value.trim();
-      if (!/^[0-9+\s]{9,15}$/.test(phone)) {
-        setAuthError('Số điện thoại chưa hợp lệ (9–15 chữ số).');
-        return;
-      }
-      const normPhone = normalizeIdentifier(phone);
-      const exists = (state.users || []).some((u) => u.normalizedId === normPhone);
-      if (!exists) {
-        setAuthError('Số điện thoại này chưa được đăng ký trên hệ thống.');
-        return;
-      }
-      demoOtpCode = String(Math.floor(100000 + Math.random() * 900000));
-      showToast(`Mã OTP xác thực (Demo): ${demoOtpCode}`);
-    });
-  }
-
-  const loginOtpForm = document.getElementById('loginOtpForm');
-  if (loginOtpForm) {
-    loginOtpForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      setAuthError('');
-      const phone = document.getElementById('otpPhone').value.trim();
-      const code = document.getElementById('otpCodeInput').value.trim();
-      if (!demoOtpCode || code !== demoOtpCode) {
-        setAuthError('Mã OTP chưa đúng hoặc chưa được gửi.');
-        return;
-      }
-      const normPhone = normalizeIdentifier(phone);
-      const matched = (state.users || []).find((u) => u.normalizedId === normPhone);
-      if (!matched) {
-        setAuthError('Số điện thoại này chưa tồn tại trên hệ thống.');
-        return;
-      }
-      if (matched.locked === true) {
-        setAuthError('Tài khoản đã bị khóa do vi phạm quy chế/gian lận. Vui lòng liên hệ Admin.');
-        return;
-      }
-      if (isAdminPrivilege(matched.role)) {
-        sessionStorage.setItem('mechdrive_admin_session', '1');
-      } else {
-        sessionStorage.removeItem('mechdrive_admin_session');
-      }
-      state.user = {
-        loggedIn: true,
-        id: matched.id,
-        role: matched.role || 'student',
-        name: matched.name,
-        identifier: matched.identifier,
-        studentId: matched.studentId || '',
-        majorId: Number(matched.majorId) || 1,
-        securityKey: matched.securityKey || '',
-        avatar: matched.avatar || '',
-        provider: 'otp',
-        accessToken: ''
-      };
-      demoOtpCode = null;
-      saveState();
-      renderMetrics();
-      showToast('Đăng nhập bằng SĐT (OTP) thành công.');
       showHome();
     });
   }
@@ -4119,8 +4045,7 @@ function openAuthPage(mode = 'login', method = 'email') {
   const sendResetOtpBtn = document.getElementById('sendResetOtpBtn');
   if (sendResetOtpBtn) {
     sendResetOtpBtn.addEventListener('click', () => {
-      demoOtpCode = String(Math.floor(100000 + Math.random() * 900000));
-      showToast('Đã gửi mã xác thực qua kênh đã chọn (cần cấu hình Supabase Auth/SMS để nhận mã thật).');
+      showToast('Tính năng gửi mã OTP sẽ được cập nhật trong phiên bản sau. Vui lòng sử dụng Email (Gmail) và mật khẩu.');
     });
   }
 
@@ -4128,34 +4053,27 @@ function openAuthPage(mode = 'login', method = 'email') {
   if (forgotForm) {
     forgotForm.addEventListener('submit', async (e) => {
       e.preventDefault();
+      setAuthError('');
       const target = document.getElementById('forgotTarget').value.trim();
-      const otp = document.getElementById('forgotOtp').value.trim();
+      const verifySecret = document.getElementById('forgotOtp').value.trim();
       const newPass = document.getElementById('forgotNewPass').value;
       if (newPass.length < 6) {
-        showToast('Mật khẩu mới tối thiểu 6 ký tự.');
+        setAuthError('Mật khẩu mới tối thiểu 6 ký tự.');
         return;
       }
-      const cfg = window.MechDriveStorage?.getSupabaseConfig?.();
-      if (cfg && cfg.url && cfg.anonKey && state.isOnline && target.includes('@')) {
-        try {
-          await fetch(`${cfg.url}/auth/v1/recover`, {
-            method: 'POST',
-            headers: { apikey: cfg.anonKey, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email: target })
-          });
-          showToast('Đã gửi yêu cầu đặt lại mật khẩu qua Supabase Email.');
-          openAuthPage('login', 'email');
-          return;
-        } catch {
-          // fallback to demo flow
-        }
-      }
-      if (!demoOtpCode || otp !== demoOtpCode) {
-        showToast('Mã OTP xác thực không hợp lệ.');
+      const normTarget = normalizeIdentifier(target);
+      const matched = (state.users || []).find((u) => u.normalizedId === normTarget);
+      if (!matched) {
+        setAuthError('Không tìm thấy tài khoản với Email hoặc Số điện thoại này.');
         return;
       }
-      demoOtpCode = null;
-      showToast('Đã xác thực đặt lại mật khẩu (Demo). Vui lòng đăng nhập lại.');
+      if (verifySecret !== matched.pin6 && verifySecret !== matched.securityKey) {
+        setAuthError('Mã PIN 6 số hoặc Key bảo mật 20 ký tự không chính xác.');
+        return;
+      }
+      matched.password = newPass;
+      saveState();
+      showToast('Đã đặt lại mật khẩu thành công. Vui lòng đăng nhập lại.');
       openAuthPage('login', 'email');
     });
   }
