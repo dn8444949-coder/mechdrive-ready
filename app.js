@@ -782,12 +782,12 @@ function getRoleLabel(role) {
   if (role === 'admin') return 'Admin';
   if (role === 'moderator') return 'Moderator';
   if (role === 'student' || role === 'user') return 'Học viên';
-  return 'Guest (Khách)';
+  return 'Khách';
 }
 
 function requireLoggedIn(actionName) {
   if (getRole() === 'guest') {
-    showToast(`Khách (Guest) không thể ${actionName}. Vui lòng đăng nhập.`);
+    showToast(`Khách không thể ${actionName}. Vui lòng đăng nhập.`);
     return false;
   }
   return true;
@@ -1281,7 +1281,7 @@ function openCoursePage(courseId) {
         <p>${escapeHtml(course.instructor)} · ${escapeHtml(course.version)} · Dung lượng gói Offline: ${escapeHtml(course.fileSize)}</p>
       </div>
       <button id="downloadCourseBtn" class="btn-outline-orange" type="button">
-        ${course.downloaded ? 'Đã lưu trong máy (Offline)' : 'Lưu bộ đề ôn tập Offline'}
+        ${course.downloaded ? 'Đã lưu trong máy' : 'Lưu bộ đề ôn tập Offline'}
       </button>
     </div>
 
@@ -2211,7 +2211,7 @@ function openCertificatesPage(initialVerifyCode = '') {
   <section id="certStudioSection" class="cert-studio">
     <div class="cert-studio-header">
       <div>
-        <h2 style="margin:0 0 4px; font-size:1.15rem;">Mẫu Chứng Chỉ MechDrive Ready (3 Ngành)</h2>
+        <h2 style="margin:0 0 4px; font-size:1.15rem;">Mẫu Chứng Chỉ MechDrive Ready</h2>
         <p style="margin:0; font-size:0.86rem; color:var(--muted);">Chọn ngành, chỉnh sửa họ tên người nhận rồi lưu về dạng ảnh PNG hoặc PDF.</p>
       </div>
     </div>
@@ -2235,11 +2235,11 @@ function openCertificatesPage(initialVerifyCode = '') {
           <input id="certHolderInput" type="text" value="${escapeHtml(state.user?.name || 'Nguyễn Văn A')}" placeholder="Nhập họ và tên..." />
         </label>
         <label>
-          Ngày cấp (GMT+7)
+          Ngày cấp
           <input id="certDateInput" type="text" value="${escapeHtml(getVietnamDateStr())}" readonly aria-readonly="true" />
         </label>
         <label>
-          Mã chứng chỉ (Cố định theo hệ thống)
+          Mã chứng chỉ
           <input id="certCodeInput" type="text" value="${escapeHtml(getFixedCertCode(certs[0], 0))}" readonly aria-readonly="true" />
         </label>
         <div class="cert-actions">
@@ -3047,7 +3047,7 @@ function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowl
     <div class="section-header" style="margin-bottom:18px;">
       <div>
         <h2 class="section-title">Phân tích yêu cầu tuyển dụng &amp; Thiết kế kế hoạch phát triển năng lực nghề nghiệp</h2>
-        <p class="section-subtitle">1) Chọn 3–5 tin tuyển dụng (JD) ngành học · 2) Phân tích kiến thức, kỹ năng mềm, kỹ năng số, ngoại ngữ, kinh nghiệm &amp; thái độ · 3) Chỉ rõ khoảng cách năng lực (Skill Gap) và đề xuất kế hoạch học tập.</p>
+        <p class="section-subtitle">1. Chọn 3–5 tin tuyển dụng ngành học · 2. Phân tích kiến thức, kỹ năng mềm, kỹ năng số, ngoại ngữ, kinh nghiệm &amp; thái độ · 3. Chỉ rõ khoảng cách năng lực và đề xuất kế hoạch học tập.</p>
       </div>
     </div>
 
@@ -3083,8 +3083,8 @@ function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowl
       <div class="comp-mode-header">
         <h3 style="margin:0;">2. Chọn chế độ đánh giá năng lực</h3>
         <div class="exercise-tabs comp-mode-tabs">
-          <button id="compModeExamBtn" class="exercise-tab ${safeMode === 'exam' ? 'active' : ''}" type="button">Thi bình thường (6 phần × 10 chương)</button>
-          <button id="compModeQuickBtn" class="exercise-tab ${safeMode === 'quick' ? 'active' : ''}" type="button">Đánh giá nhanh Sơ đồ 6 cạnh (12 câu)</button>
+          <button id="compModeExamBtn" class="exercise-tab ${safeMode === 'exam' ? 'active' : ''}" type="button">Thi bình thường · 6 phần × 10 chương</button>
+          <button id="compModeQuickBtn" class="exercise-tab ${safeMode === 'quick' ? 'active' : ''}" type="button">Đánh giá nhanh Sơ đồ 6 cạnh · 12 câu</button>
         </div>
       </div>
 
@@ -3093,7 +3093,7 @@ function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowl
           ? !confirmed
             ? `
         <div style="background:var(--bg-soft); border:1px solid var(--border); border-radius:var(--radius-md); padding:16px;">
-          <h4 style="margin:0 0 8px;">Xác nhận quy chế thi Đánh giá nhanh Sơ đồ 6 cạnh (12 câu)</h4>
+          <h4 style="margin:0 0 8px;">Xác nhận quy chế thi Đánh giá nhanh Sơ đồ 6 cạnh</h4>
           <ul style="margin:0 0 12px 18px; padding:0; font-size:0.86rem; color:var(--muted); line-height:1.6;">
             <li>Thời gian làm bài: <strong>05:00</strong> cho 12 câu tổng hợp (2 câu/trục năng lực).</li>
             <li>Hệ thống tự động phát ngẫu nhiên mã đề, thứ tự câu hỏi và xáo trộn đáp án.</li>
@@ -3147,19 +3147,19 @@ function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowl
           : `
       <div class="comp-select-row">
         <div class="form-group" style="margin-bottom:0;">
-          <label for="compPartSelect">Phần năng lực (6 phần)</label>
+          <label for="compPartSelect">Phần năng lực</label>
           <select id="compPartSelect" class="form-input">
             ${COMPETENCY_DIMENSIONS.map((dim) => `<option value="${escapeHtml(dim.key)}" ${dim.key === safeDimKey ? 'selected' : ''}>${escapeHtml(dim.label)} (${stats[dim.key].avgScore}/100)</option>`).join('')}
           </select>
         </div>
         <div class="form-group" style="margin-bottom:0;">
-          <label for="compChapterSelect">Chương (1–10)</label>
+          <label for="compChapterSelect">Chương học</label>
           <select id="compChapterSelect" class="form-input">
             ${Array.from({ length: 10 }, (_, chIdx) => `<option value="${chIdx}" ${chIdx === activeChapterIdx ? 'selected' : ''}>Chương ${chIdx + 1}</option>`).join('')}
           </select>
         </div>
         <div class="form-group" style="margin-bottom:0;">
-          <label for="compExamSelect">Bài kiểm tra (1–3)</label>
+          <label for="compExamSelect">Bài kiểm tra</label>
           <select id="compExamSelect" class="form-input">
             ${Array.from({ length: 3 }, (_, bIdx) => {
               const exIdx = activeChapterIdx * 3 + bIdx;
@@ -3245,7 +3245,7 @@ function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowl
         </div>
 
         <div>
-          <h3 style="margin:0 0 8px;">Khoảng cách năng lực (Skill Gap)</h3>
+          <h3 style="margin:0 0 8px;">Khoảng cách năng lực</h3>
           <div style="overflow-x:auto;">
             <table class="gap-table">
               <thead>
@@ -3311,7 +3311,7 @@ function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowl
       const checked = getValidJdIds();
       if (checked.length < 3 || checked.length > 5) {
         chk.checked = !chk.checked;
-        showToast('Cần giữ từ 3 đến 5 tin tuyển dụng (JD) mục tiêu.');
+        showToast('Cần giữ từ 3 đến 5 tin tuyển dụng mục tiêu.');
         return;
       }
       renderCompetencyModule(containerEl, course.id, safeDimKey, safeExamIdx, checked, safeCode, false, safeMode);
@@ -3703,7 +3703,7 @@ function openAuthPage(mode = 'login', method = 'email') {
           </div>
           <label class="auth-check-row" style="margin-bottom:14px; align-items:flex-start;">
             <input id="regConsentChk" type="checkbox" style="margin-top:3px;" />
-            <span>Tôi đồng ý với <button id="regOpenPrivacyBtn" type="button" style="border:none; background:transparent; color:var(--orange); font-weight:600; cursor:pointer; padding:0; text-decoration:underline;">Chính sách bảo mật &amp; Điều khoản sử dụng (Nghị định 13/2023/NĐ-CP)</button></span>
+            <span>Tôi đồng ý với <button id="regOpenPrivacyBtn" type="button" style="border:none; background:transparent; color:var(--orange); font-weight:600; cursor:pointer; padding:0; text-decoration:underline;">Chính sách bảo mật &amp; Điều khoản sử dụng</button></span>
           </label>
           <button class="btn-solid-orange" type="submit" style="width:100%;">Tạo tài khoản &amp; Đăng nhập</button>
         </form>
@@ -3718,7 +3718,7 @@ function openAuthPage(mode = 'login', method = 'email') {
         <p style="margin:0 0 16px; color:var(--muted); font-size:0.88rem;">Tính năng gửi mã OTP qua Email/SMS đang tạm đóng. Bạn có thể đặt lại mật khẩu bằng Mã PIN 6 số hoặc Key bảo mật 20 ký tự.</p>
         <form id="forgotForm">
           <div class="form-group">
-            <label for="forgotTarget">Email (Gmail) hoặc Số điện thoại đã đăng ký</label>
+            <label for="forgotTarget">Email hoặc Số điện thoại đã đăng ký</label>
             <div style="display:flex; gap:8px;">
               <input id="forgotTarget" class="form-input" style="flex:1;" type="text" autocomplete="username" placeholder="Nhập email hoặc số điện thoại" required />
               <button id="sendResetOtpBtn" class="btn-outline-orange" type="button">Gửi OTP</button>
@@ -3884,7 +3884,7 @@ function openAuthPage(mode = 'login', method = 'email') {
       setAuthError('');
       const consentChk = document.getElementById('regConsentChk');
       if (!consentChk || !consentChk.checked) {
-        setAuthError('Vui lòng đồng ý với Chính sách bảo mật & Điều khoản sử dụng (NĐ 13/2023/NĐ-CP).');
+        setAuthError('Vui lòng đồng ý với Chính sách bảo mật & Điều khoản sử dụng.');
         return;
       }
       const nameMod = moderateContent(document.getElementById('authNameInput').value, { maxLength: 60 });
@@ -4202,7 +4202,7 @@ function openAdminPage() {
             <label for="recType">Hình thức</label>
             <select id="recType" class="form-input">
               <option value="Full-time">Full-time</option>
-              <option value="Thực tập (Intern)">Thực tập (Intern)</option>
+              <option value="Thực tập">Thực tập</option>
               <option value="Part-time">Part-time</option>
             </select>
           </div>
@@ -4590,8 +4590,8 @@ function openProfilePage() {
           <p style="margin:0 0 8px;"><strong>Tài khoản:</strong> ${escapeHtml(state.user.identifier || state.user.studentId)}</p>
           <p style="margin:0 0 14px;"><strong>Kết nối hiện tại:</strong> ${state.isOnline ? 'Online' : 'Offline'}</p>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
-            <button id="pageLogoutBtn" class="btn-outline-orange" type="button">Đăng xuất (Về Guest)</button>
-            ${isAdminPrivilege(role) ? `<button id="pageOpenAdminBtn" class="btn-secondary" type="button">Mở Quản trị (Admin)</button>` : ''}
+            <button id="pageLogoutBtn" class="btn-outline-orange" type="button">Đăng xuất</button>
+            ${isAdminPrivilege(role) ? `<button id="pageOpenAdminBtn" class="btn-secondary" type="button">Mở Quản trị</button>` : ''}
           </div>
         </div>
 
@@ -4608,7 +4608,7 @@ function openProfilePage() {
         </div>
 
         <div class="panel-card">
-          <h3>Kích hoạt toàn bộ bài (Admin Key)</h3>
+          <h3>Kích hoạt toàn bộ bài bằng Admin Key</h3>
           <p style="margin:0 0 10px; font-size:0.84rem; color:var(--muted);">Nhập mã kích hoạt 50 ký tự để mở khóa và hoàn thành 100% bài tập cùng chứng chỉ của cả 3 ngành.</p>
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
             <input id="adminUnlockCodeInput" class="form-input" type="text" maxlength="80" autocomplete="off" placeholder="Dán mã Admin Key (50 ký tự)..." style="flex:1; min-width:220px;" />
@@ -4660,10 +4660,10 @@ function openProfilePage() {
           <button id="deleteAccountBtn" class="btn-outline-orange" type="button" style="border-color:#dc2626; color:#dc2626;">Xóa tài khoản</button>
         </div>
 
-        <h3>Quyền riêng tư &amp; Dữ liệu cá nhân (NĐ 13/2023/NĐ-CP)</h3>
+        <h3>Quyền riêng tư &amp; Dữ liệu cá nhân</h3>
         <p id="usageReportText" style="font-size:0.84rem; color:var(--muted); margin:0 0 12px;">Đang kiểm tra dung lượng bộ nhớ cục bộ...</p>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
-          <button id="exportMyDataBtn" class="btn-secondary" type="button" style="height:36px; padding:0 12px; font-size:0.82rem;">Xuất dữ liệu của tôi (JSON)</button>
+          <button id="exportMyDataBtn" class="btn-secondary" type="button" style="height:36px; padding:0 12px; font-size:0.82rem;">Xuất dữ liệu cá nhân</button>
           <button id="deleteMyDataBtn" class="btn-outline-orange" type="button" style="height:36px; padding:0 12px; font-size:0.82rem;">Xóa toàn bộ dữ liệu cá nhân</button>
         </div>
 
@@ -4673,11 +4673,11 @@ function openProfilePage() {
           <summary style="cursor:pointer; font-size:0.86rem; font-weight:600; color:var(--navy);">Cài đặt nâng cao: Kết nối Lưu trữ đám mây</summary>
           <form id="supabaseConfigForm" style="margin-top:12px;">
             <div class="form-group">
-              <label for="sbUrlInput">Supabase Project URL (tuỳ chọn)</label>
+              <label for="sbUrlInput">Supabase Project URL</label>
               <input id="sbUrlInput" class="form-input" type="url" placeholder="https://xyz.supabase.co" />
             </div>
             <div class="form-group">
-              <label for="sbKeyInput">Supabase Anon Key (tuỳ chọn)</label>
+              <label for="sbKeyInput">Supabase Anon Key</label>
               <input id="sbKeyInput" class="form-input" type="password" placeholder="eyJ..." />
             </div>
             <button class="btn-secondary" type="submit">Lưu cấu hình Cloud</button>
@@ -4831,7 +4831,7 @@ function openProfilePage() {
         return;
       }
     }
-    showToast('Đã cập nhật mật khẩu cho phiên hiện tại (Demo).');
+    showToast('Đã cập nhật mật khẩu cho phiên hiện tại.');
     e.target.reset();
   });
 
