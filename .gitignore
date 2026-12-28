@@ -4,5 +4,6 @@ Thumbs.db
 node_modules/
 www/
 dist/
+android/
 .env
 .env.local
