@@ -428,3 +428,141 @@ create policy "Authenticated users manage own essay images"
     bucket_id = 'mechdrive-essay-images'
     and (storage.foldername(name))[1] = auth.uid()::text
   );
+
+-- =====================================================================
+-- MỞ RỘNG ĐỒNG BỘ MÁY CHỦ CHUNG (BẢNG XẾP HẠNG & BẢNG TIN TOÀN HỆ THỐNG)
+-- =====================================================================
+alter table public.users add column if not exists avg_score numeric(5,2) not null default 0;
+alter table public.users add column if not exists completed_count int not null default 0;
+alter table public.users add column if not exists locked boolean not null default false;
+alter table public.users add column if not exists cheat_count int not null default 0;
+alter table public.users add column if not exists avatar_url text not null default '';
+
+-- Bảng tin dùng chung (Thông báo, Sự kiện, Tuyển dụng)
+create table if not exists public.announcements (
+  id text primary key,
+  title text not null,
+  level text not null default 'Bình thường',
+  content text not null default '',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.events (
+  id text primary key,
+  name text not null,
+  time text not null default '',
+  location text not null default '',
+  description text not null default '',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.recruitments (
+  id text primary key,
+  position text not null,
+  company text not null default '',
+  type text not null default 'Full-time',
+  salary_req text not null default '',
+  created_at timestamptz not null default now()
+);
+
+alter table public.announcements enable row level security;
+alter table public.events enable row level security;
+alter table public.recruitments enable row level security;
+
+grant select on public.announcements to anon, authenticated;
+grant select on public.events to anon, authenticated;
+grant select on public.recruitments to anon, authenticated;
+
+drop policy if exists "Public read announcements" on public.announcements;
+create policy "Public read announcements" on public.announcements for select using (true);
+
+drop policy if exists "Public read events" on public.events;
+create policy "Public read events" on public.events for select using (true);
+
+drop policy if exists "Public read recruitments" on public.recruitments;
+create policy "Public read recruitments" on public.recruitments for select using (true);
+
+-- RPC công khai lấy Bảng xếp hạng dùng chung (ẩn email/phone, tự động loại tài khoản bị khóa)
+create or replace function public.get_public_leaderboard()
+returns table (
+  id uuid,
+  full_name text,
+  role text,
+  avg_score numeric,
+  completed_count int,
+  avatar_url text
+)
+language sql
+security definer
+set search_path = public
+as $$
+  select id, full_name, role, avg_score, completed_count, avatar_url
+  from public.users
+  where coalesce(locked, false) = false
+  order by avg_score desc, completed_count desc, created_at asc
+  limit 25;
+$$;
+
+grant execute on function public.get_public_leaderboard() to anon, authenticated;
+
+-- RPC đồng bộ hồ sơ học viên lên Bảng xếp hạng chung
+create or replace function public.sync_leaderboard_member(
+  p_identifier text,
+  p_full_name text,
+  p_avg_score numeric default 0,
+  p_completed_count int default 0,
+  p_locked boolean default false,
+  p_cheat_count int default 0,
+  p_avatar_url text default ''
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_norm text := lower(trim(coalesce(p_identifier, '')));
+  v_is_email boolean := position('@' in v_norm) > 0;
+  v_id uuid;
+begin
+  if v_norm = '' then
+    return jsonb_build_object('ok', false, 'reason', 'empty_identifier');
+  end if;
+
+  if v_is_email then
+    select id into v_id from public.users where lower(email) = v_norm limit 1;
+  else
+    select id into v_id from public.users where phone = v_norm limit 1;
+  end if;
+
+  if v_id is null then
+    insert into public.users (email, phone, full_name, role, avg_score, completed_count, locked, cheat_count, avatar_url)
+    values (
+      case when v_is_email then v_norm else null end,
+      case when not v_is_email then v_norm else null end,
+      left(coalesce(nullif(trim(p_full_name), ''), 'Học viên'), 80),
+      'user',
+      greatest(0, least(10, coalesce(p_avg_score, 0))),
+      greatest(0, coalesce(p_completed_count, 0)),
+      coalesce(p_locked, false),
+      greatest(0, coalesce(p_cheat_count, 0)),
+      left(coalesce(p_avatar_url, ''), 40000)
+    )
+    returning id into v_id;
+  else
+    update public.users
+    set full_name = coalesce(nullif(trim(p_full_name), ''), full_name),
+        avg_score = greatest(0, least(10, coalesce(p_avg_score, avg_score))),
+        completed_count = greatest(0, coalesce(p_completed_count, completed_count)),
+        locked = coalesce(p_locked, locked),
+        cheat_count = greatest(cheat_count, coalesce(p_cheat_count, 0)),
+        avatar_url = case when coalesce(p_avatar_url, '') <> '' then left(p_avatar_url, 40000) else avatar_url end,
+        updated_at = now()
+    where id = v_id;
+  end if;
+
+  return jsonb_build_object('ok', true, 'id', v_id);
+end;
+$$;
+
+grant execute on function public.sync_leaderboard_member(text, text, numeric, int, boolean, int, text) to anon, authenticated;

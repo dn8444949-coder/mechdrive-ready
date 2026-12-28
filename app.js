@@ -466,6 +466,17 @@ function syncUserStatsToRoster() {
   rec.completedCount = comp.completedCount || 0;
   rec.avgScore = Number.isNaN(avgNum) ? 0 : avgNum;
   if (state.user.avatar) rec.avatar = state.user.avatar;
+  if (state.isOnline && window.MechDriveStorage?.syncLeaderboardMember) {
+    window.MechDriveStorage.syncLeaderboardMember({
+      identifier: rec.normalizedId || rec.identifier,
+      name: rec.name,
+      avgScore: rec.avgScore,
+      completedCount: rec.completedCount,
+      locked: rec.locked,
+      cheatCount: rec.cheatCount,
+      avatar: rec.avatar || ''
+    }).catch(() => {});
+  }
 }
 
 function loadState() {
@@ -1036,20 +1047,67 @@ function renderHomePersonalHub() {
   }
 }
 
-function renderHomeLeaderboard() {
+let cloudLeaderboardRows = [];
+let lastLeaderboardFetchAt = 0;
+
+function refreshCloudLeaderboard() {
+  if (!state.isOnline || !window.MechDriveStorage?.fetchPublicLeaderboard) return;
+  const now = Date.now();
+  if (now - lastLeaderboardFetchAt < 12000) return;
+  lastLeaderboardFetchAt = now;
+  window.MechDriveStorage.fetchPublicLeaderboard().then((res) => {
+    if (res && res.ok && Array.isArray(res.rows)) {
+      cloudLeaderboardRows = res.rows;
+      renderHomeLeaderboard(true);
+    }
+  }).catch(() => {});
+}
+
+function renderHomeLeaderboard(skipCloudFetch = false) {
   const host = document.getElementById('homeLeaderboardSection');
   if (!host) return;
-  const eligible = (state.users || [])
+  if (!skipCloudFetch) refreshCloudLeaderboard();
+
+  const localEligible = (state.users || [])
     .filter((u) => !u.locked)
-    .slice()
-    .sort((a, b) => (b.avgScore || 0) - (a.avgScore || 0) || (b.completedCount || 0) - (a.completedCount || 0))
+    .map((u) => ({
+      name: u.name,
+      role: u.role,
+      avgScore: Number(u.avgScore || 0),
+      completedCount: Number(u.completedCount || 0),
+      avatar: u.avatar || ''
+    }));
+
+  const mergedMap = new Map();
+  cloudLeaderboardRows.forEach((row) => {
+    const key = (row.full_name || '').trim().toLowerCase();
+    if (!key) return;
+    mergedMap.set(key, {
+      name: row.full_name,
+      role: row.role || 'user',
+      avgScore: Number(row.avg_score || 0),
+      completedCount: Number(row.completed_count || 0),
+      avatar: row.avatar_url || ''
+    });
+  });
+  localEligible.forEach((u) => {
+    const key = (u.name || '').trim().toLowerCase();
+    if (!key) return;
+    const prev = mergedMap.get(key);
+    if (!prev || u.completedCount >= prev.completedCount) {
+      mergedMap.set(key, u);
+    }
+  });
+
+  const eligible = Array.from(mergedMap.values())
+    .sort((a, b) => b.avgScore - a.avgScore || b.completedCount - a.completedCount)
     .slice(0, 10);
 
   host.innerHTML = `
     <div class="section-header" style="margin-bottom:6px;">
       <div>
         <h2 class="section-title" style="margin-bottom:2px;">Bảng xếp hạng học viên</h2>
-        <p class="section-subtitle">Xếp hạng theo Điểm trung bình &amp; Số bài hoàn thành (tài khoản bị khóa gian lận tự động bị loại).</p>
+        <p class="section-subtitle">Xếp hạng theo Điểm trung bình &amp; Số bài hoàn thành (${cloudLeaderboardRows.length ? 'Đã đồng bộ máy chủ chung' : 'Cục bộ'}).</p>
       </div>
     </div>
     ${
@@ -4008,6 +4066,20 @@ function openAuthPage(mode = 'login', method = 'email') {
         saveState();
         renderMetrics();
         renderCourses();
+        if (state.isOnline && window.MechDriveStorage?.syncLeaderboardMember) {
+          window.MechDriveStorage.syncLeaderboardMember({
+            identifier: newUser.normalizedId,
+            name: newUser.name,
+            avgScore: 0,
+            completedCount: 0,
+            locked: false,
+            cheatCount: 0,
+            avatar: ''
+          }).then(() => {
+            lastLeaderboardFetchAt = 0;
+            refreshCloudLeaderboard();
+          }).catch(() => {});
+        }
 
         overlay.querySelector('#pinStepBox').classList.add('hidden');
         overlay.querySelector('#keyStepBox').classList.remove('hidden');
@@ -4357,6 +4429,20 @@ function openAdminPage() {
       if (!target || target.normalizedId === normalizeIdentifier(DEFAULT_ADMIN_EMAIL)) return;
       target.locked = !target.locked;
       saveState();
+      if (state.isOnline && window.MechDriveStorage?.syncLeaderboardMember) {
+        window.MechDriveStorage.syncLeaderboardMember({
+          identifier: target.normalizedId || target.identifier,
+          name: target.name,
+          avgScore: target.avgScore || 0,
+          completedCount: target.completedCount || 0,
+          locked: target.locked,
+          cheatCount: target.cheatCount || 0,
+          avatar: target.avatar || ''
+        }).then(() => {
+          lastLeaderboardFetchAt = 0;
+          refreshCloudLeaderboard();
+        }).catch(() => {});
+      }
       renderHomeLeaderboard();
       showToast(target.locked ? `Đã khóa tài khoản ${target.name}.` : `Đã mở khóa tài khoản ${target.name}.`);
       openAdminPage();

@@ -448,6 +448,60 @@
     }
   }
 
+  async function fetchPublicLeaderboard() {
+    const cfg = getSupabaseConfig();
+    if (!cfg.url || !cfg.anonKey || !isValidSupabaseUrl(cfg.url)) {
+      return { ok: false, reason: 'not_configured', rows: [] };
+    }
+    const baseUrl = cfg.url.trim().replace(/\/$/, '');
+    try {
+      const res = await fetch(`${baseUrl}/rest/v1/rpc/get_public_leaderboard`, {
+        method: 'POST',
+        headers: {
+          apikey: cfg.anonKey,
+          'Content-Type': 'application/json'
+        },
+        body: '{}'
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const rows = await res.json();
+      return { ok: true, rows: Array.isArray(rows) ? rows : [] };
+    } catch (err) {
+      return { ok: false, reason: 'network', error: err.message, rows: [] };
+    }
+  }
+
+  async function syncLeaderboardMember(member) {
+    const cfg = getSupabaseConfig();
+    if (!cfg.url || !cfg.anonKey || !isValidSupabaseUrl(cfg.url) || !member?.identifier) {
+      return { ok: false, reason: 'not_configured' };
+    }
+    const baseUrl = cfg.url.trim().replace(/\/$/, '');
+    try {
+      const res = await fetch(`${baseUrl}/rest/v1/rpc/sync_leaderboard_member`, {
+        method: 'POST',
+        headers: {
+          apikey: cfg.anonKey,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          p_identifier: String(member.identifier || '').trim(),
+          p_full_name: String(member.name || 'Học viên').trim(),
+          p_avg_score: Number(member.avgScore) || 0,
+          p_completed_count: Number(member.completedCount) || 0,
+          p_locked: Boolean(member.locked),
+          p_cheat_count: Number(member.cheatCount) || 0,
+          p_avatar_url: String(member.avatar || '')
+        })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      return { ok: true, data };
+    } catch (err) {
+      return { ok: false, reason: 'network', error: err.message };
+    }
+  }
+
   global.MechDriveStorage = {
     compressImageFile,
     saveDraftImageBlob,
@@ -461,6 +515,8 @@
     isValidSupabaseUrl,
     issueCertificateToSupabase,
     verifyCertificateOnSupabase,
+    fetchPublicLeaderboard,
+    syncLeaderboardMember,
     idbPut,
     idbGet,
     idbGetAll,
