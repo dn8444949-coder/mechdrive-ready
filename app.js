@@ -4181,6 +4181,10 @@ function openAdminPage() {
           ${usersList
             .map((u) => {
               const isRootAdmin = u.normalizedId === normalizeIdentifier(DEFAULT_ADMIN_EMAIL);
+              const isSelf =
+                state.user &&
+                (String(u.id) === String(state.user.id) ||
+                  u.normalizedId === normalizeIdentifier(state.user.identifier));
               const lastLog = Array.isArray(u.cheatLogs) && u.cheatLogs.length ? u.cheatLogs[u.cheatLogs.length - 1] : null;
               return `
             <div class="doc-item" style="gap:8px; flex-wrap:wrap; align-items:center;">
@@ -4202,7 +4206,8 @@ function openAdminPage() {
                 ${
                   isRootAdmin
                     ? `<span style="font-size:0.74rem; color:var(--muted);">Admin gốc</span>`
-                    : `<button class="btn-outline-orange admin-toggle-lock-btn" data-user-id="${escapeHtml(u.id)}" type="button" style="height:34px; padding:0 10px; font-size:0.8rem; border-color:${u.locked ? '#16a34a' : '#dc2626'}; color:${u.locked ? '#16a34a' : '#dc2626'};">${u.locked ? 'Mở khóa' : 'Khóa tài khoản'}</button>`
+                    : `<button class="btn-outline-orange admin-toggle-lock-btn" data-user-id="${escapeHtml(u.id)}" type="button" style="height:34px; padding:0 10px; font-size:0.8rem; border-color:${u.locked ? '#16a34a' : '#dc2626'}; color:${u.locked ? '#16a34a' : '#dc2626'};">${u.locked ? 'Mở khóa' : 'Khóa tài khoản'}</button>
+                       ${isSelf ? '' : `<button class="btn-outline-orange admin-delete-user-btn" data-user-id="${escapeHtml(u.id)}" type="button" style="height:34px; padding:0 10px; font-size:0.8rem; border-color:#dc2626; color:#dc2626;">Xóa tài khoản</button>`}`
                 }
               </div>
             </div>`;
@@ -4446,6 +4451,54 @@ function openAdminPage() {
       renderHomeLeaderboard();
       showToast(target.locked ? `Đã khóa tài khoản ${target.name}.` : `Đã mở khóa tài khoản ${target.name}.`);
       openAdminPage();
+    });
+  });
+
+  subPageView.querySelectorAll('.admin-delete-user-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const uid = btn.dataset.userId;
+      const target = (state.users || []).find((u) => String(u.id) === String(uid));
+      const isSelf =
+        target &&
+        state.user &&
+        (String(target.id) === String(state.user.id) ||
+          target.normalizedId === normalizeIdentifier(state.user.identifier));
+      if (!target || target.normalizedId === normalizeIdentifier(DEFAULT_ADMIN_EMAIL) || isSelf) return;
+
+      const overlay = document.createElement('div');
+      overlay.className = 'pin-key-overlay';
+      overlay.innerHTML = `
+        <div class="pin-key-modal" role="dialog" aria-modal="true" aria-labelledby="adminDelUserTitle">
+          <h2 id="adminDelUserTitle" style="margin:0 0 8px; font-size:1.1rem; color:#b91c1c;">Xác nhận xóa tài khoản</h2>
+          <p style="margin:0 0 8px; font-size:0.9rem;">Bạn sắp xóa tài khoản <strong>${escapeHtml(target.name)}</strong> (${escapeHtml(target.identifier)}).</p>
+          <p style="margin:0 0 14px; font-size:0.84rem; color:#b91c1c;">Cảnh báo: Hành động này không thể hoàn tác. Tài khoản sẽ bị xóa khỏi hệ thống và không thể đăng nhập lại.</p>
+          <div style="display:flex; gap:8px; justify-content:flex-end;">
+            <button id="cancelAdminDeleteUserBtn" class="btn-secondary" type="button">Hủy</button>
+            <button id="confirmAdminDeleteUserBtn" class="btn-solid-orange" type="button" style="background:#dc2626;">Xác nhận xóa</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+      overlay.querySelector('#cancelAdminDeleteUserBtn').addEventListener('click', () => overlay.remove());
+      overlay.querySelector('#confirmAdminDeleteUserBtn').addEventListener('click', () => {
+        state.users = (state.users || []).filter((u) => String(u.id) !== String(uid));
+        if (state.isOnline && window.MechDriveStorage?.syncLeaderboardMember) {
+          window.MechDriveStorage.syncLeaderboardMember({
+            identifier: target.normalizedId || target.identifier,
+            name: target.name,
+            avgScore: target.avgScore || 0,
+            completedCount: target.completedCount || 0,
+            locked: true,
+            cheatCount: target.cheatCount || 0,
+            avatar: target.avatar || ''
+          }).catch(() => {});
+        }
+        saveState();
+        renderHomeLeaderboard();
+        overlay.remove();
+        showToast('Đã xóa tài khoản khỏi hệ thống');
+        openAdminPage();
+      });
     });
   });
 
