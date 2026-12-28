@@ -5141,7 +5141,17 @@ async function syncPending() {
   showToast(count > 0 ? `Đã đồng bộ thành công ${count} bản ghi chờ đồng bộ.` : 'Mọi dữ liệu đã được đồng bộ.');
 }
 
+async function autoSyncOnReconnect() {
+  if (!state.isOnline || getRole() === 'guest') return;
+  syncUserStatsToRoster();
+  const hasPending = (state.pendingAttempts || []).some((a) => a.status === 'pending');
+  if (hasPending) {
+    await syncPending();
+  }
+}
+
 async function checkRealConnectivity() {
+  const wasOffline = !state.isOnline;
   const proto = window.location.protocol;
   const isNative = Boolean(window.Capacitor?.isNativePlatform?.());
   if (proto === 'file:') {
@@ -5150,6 +5160,7 @@ async function checkRealConnectivity() {
       state.isOnline = ok;
       saveState();
       renderMetrics();
+      if (ok && wasOffline) autoSyncOnReconnect();
     }
     return ok;
   }
@@ -5179,6 +5190,7 @@ async function checkRealConnectivity() {
     state.isOnline = reachable;
     saveState();
     renderMetrics();
+    if (reachable && wasOffline) autoSyncOnReconnect();
   }
   return reachable;
 }
@@ -5365,7 +5377,10 @@ function runSplashChecks() {
 
 window.addEventListener('online', () => {
   checkRealConnectivity().then((ok) => {
-    if (ok) showToast('Đã có kết nối mạng trở lại.');
+    if (ok) {
+      showToast('Đã có kết nối mạng trở lại.');
+      autoSyncOnReconnect();
+    }
   });
 });
 
