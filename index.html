@@ -15,9 +15,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=29" />
+  <link rel="stylesheet" href="styles.css?v=30" />
 </head>
 <body>
+  <div id="pullRefreshIndicator" class="pull-refresh-indicator" aria-live="polite" aria-hidden="true">Kéo xuống để làm mới</div>
   <!-- Splash Screen / Bản vẽ kỹ thuật MDR -->
   <div id="splashScreen" class="splash-screen" role="status" aria-live="polite" title="Nhấn để bỏ qua">
     <div class="splash-card splash-intro-card">
@@ -42,7 +43,7 @@
       </div>
 
       <div class="splash-spec-table">
-        <span>BUILD v29</span>
+        <span>BUILD v30</span>
         <span>HYUTE MECH</span>
         <span id="splashStatusLine">READY</span>
       </div>
@@ -96,7 +97,7 @@
           <span></span><span></span><span></span>
         </button>
 
-        <a href="#top" id="brandHomeBtn" class="brand-link">
+        <a href="#home" id="brandHomeBtn" class="brand-link">
           <img src="logo-mdr.jpg" alt="Logo MechDrive Ready" class="brand-logo-img" />
           <span class="brand-text">MechDrive <span>Ready</span></span>
         </a>
@@ -332,11 +333,11 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="env.js?v=29" defer></script>
-  <script src="storage.js?v=29" defer></script>
+  <script src="env.js?v=30" defer></script>
+  <script src="storage.js?v=30" defer></script>
   <script src="question-bank.js" defer></script>
   <script src="cert-qr.js" defer></script>
   <script src="syllabus.js" defer></script>
-  <script src="app.js?v=29" defer></script>
+  <script src="app.js?v=30" defer></script>
 </body>
 </html>

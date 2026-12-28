@@ -698,7 +698,7 @@ function showHome(fromPopState = false) {
   if (!fromPopState && window.location.hash === '#subpage') {
     history.replaceState(null, '', '#top');
   }
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  window.scrollTo(0, 0);
 }
 
 function showSubPage(html, fromPopState = false) {
@@ -718,7 +718,7 @@ function showSubPage(html, fromPopState = false) {
     }
     focusTarget.focus({ preventScroll: true });
   }
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  window.scrollTo(0, 0);
 }
 
 window.addEventListener('popstate', () => {
@@ -2020,7 +2020,7 @@ function openExamPage(courseId = 1, exerciseIdx = 0, confirmed = false) {
   subPageView.querySelectorAll('.exam-q-chip[data-q]').forEach((chip) => {
     chip.addEventListener('click', () => {
       const target = document.getElementById(`examQBlock_${chip.dataset.q}`);
-      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (target) target.scrollIntoView({ behavior: 'auto', block: 'nearest' });
     });
   });
 
@@ -2441,7 +2441,7 @@ function openCertificatesPage(initialVerifyCode = '') {
       trackSelect.value = String(idx);
       codeInput.value = `MDR-2026-00${idx + 1}`;
       syncCertPreview();
-      document.getElementById('certStudioSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      document.getElementById('certStudioSection')?.scrollIntoView({ behavior: 'auto', block: 'start' });
       holderInput.focus();
       holderInput.select();
     });
@@ -3536,7 +3536,7 @@ function renderCompetencyModule(containerEl, courseId = 1, activeDimKey = 'knowl
         saveState();
         showToast(`Đã hoàn thành Đánh giá nhanh (Mã ${safeCode}) · Vi phạm: ${cheatWarnings}/3. Sơ đồ 6 cạnh đã được cập nhật.`);
         renderCompetencyModule(containerEl, course.id, safeDimKey, safeExamIdx, getValidJdIds(), safeCode, false, 'quick');
-        containerEl.querySelector('.radar-wrap')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        containerEl.querySelector('.radar-wrap')?.scrollIntoView({ behavior: 'auto', block: 'nearest' });
       };
 
       attachCompRuntime({
@@ -4177,7 +4177,9 @@ function openAdminPage() {
     <div class="two-col-layout" style="margin-bottom:18px;">
       <div class="panel-card">
         <h3>1. Quản lý toàn bộ tài khoản &amp; Chống gian lận (${usersList.length})</h3>
-        <div class="doc-list" style="max-height:320px; overflow-y:auto;">
+        <p style="margin:0 0 8px; font-size:0.78rem; color:var(--muted);">Danh sách tài khoản lưu cục bộ trên thiết bị này; Bảng xếp hạng được đồng bộ lên máy chủ chung khi có mạng.</p>
+        <input id="adminUserSearchInput" class="form-input" type="search" placeholder="Tìm theo tên, email hoặc số điện thoại..." aria-label="Tìm tài khoản theo tên, email hoặc số điện thoại" style="margin-bottom:10px;" />
+        <div id="adminUsersListBox" class="doc-list" style="max-height:320px; overflow-y:auto;">
           ${usersList
             .map((u) => {
               const isRootAdmin = u.normalizedId === normalizeIdentifier(DEFAULT_ADMIN_EMAIL);
@@ -4186,8 +4188,9 @@ function openAdminPage() {
                 (String(u.id) === String(state.user.id) ||
                   u.normalizedId === normalizeIdentifier(state.user.identifier));
               const lastLog = Array.isArray(u.cheatLogs) && u.cheatLogs.length ? u.cheatLogs[u.cheatLogs.length - 1] : null;
+              const searchKey = stripVietnamese(`${u.name || ''} ${u.identifier || ''} ${u.studentId || ''}`);
               return `
-            <div class="doc-item" style="gap:8px; flex-wrap:wrap; align-items:center;">
+            <div class="doc-item admin-user-row" data-search="${escapeHtml(searchKey)}" style="gap:8px; flex-wrap:wrap; align-items:center;">
               <div style="flex:1; min-width:180px;">
                 <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                   <strong style="font-size:0.86rem;">${escapeHtml(u.name)}</strong>
@@ -4213,6 +4216,7 @@ function openAdminPage() {
             </div>`;
             })
             .join('')}
+          <p id="adminUserEmptyMsg" class="hidden" style="margin:6px 0 0; font-size:0.84rem; color:var(--muted);">Không tìm thấy tài khoản phù hợp.</p>
         </div>
       </div>
 
@@ -4407,6 +4411,22 @@ function openAdminPage() {
   `);
 
   document.getElementById('backHomeAdminBtn').addEventListener('click', showHome);
+  const adminUserSearchInput = document.getElementById('adminUserSearchInput');
+  if (adminUserSearchInput) {
+    adminUserSearchInput.addEventListener('input', () => {
+      const q = stripVietnamese(adminUserSearchInput.value.trim());
+      const rows = subPageView.querySelectorAll('.admin-user-row');
+      let visible = 0;
+      rows.forEach((row) => {
+        const hay = row.dataset.search || '';
+        const match = !q || hay.includes(q);
+        row.classList.toggle('hidden', !match);
+        if (match) visible++;
+      });
+      const emptyMsg = document.getElementById('adminUserEmptyMsg');
+      if (emptyMsg) emptyMsg.classList.toggle('hidden', visible > 0);
+    });
+  }
   subPageView.querySelectorAll('.admin-save-role-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const uid = btn.dataset.userId;
@@ -5521,6 +5541,90 @@ function ensureOfflinePackagesSeeded() {
   return offlineSeedPromise;
 }
 
+function initPullToRefresh() {
+  const indicator = document.getElementById('pullRefreshIndicator');
+  if (!indicator) return;
+  let startY = 0;
+  let pullDist = 0;
+  let pulling = false;
+  let refreshing = false;
+
+  const resetIndicator = () => {
+    indicator.style.transform = 'translate(-50%, -110%)';
+    indicator.classList.remove('visible', 'ready');
+    indicator.setAttribute('aria-hidden', 'true');
+  };
+
+  document.addEventListener(
+    'touchstart',
+    (e) => {
+      if (refreshing || window.scrollY > 0 || !e.touches || e.touches.length !== 1) return;
+      if (navDrawer?.classList.contains('open') || document.querySelector('.pin-key-overlay')) return;
+      startY = e.touches[0].clientY;
+      pullDist = 0;
+      pulling = true;
+    },
+    { passive: true }
+  );
+
+  document.addEventListener(
+    'touchmove',
+    (e) => {
+      if (!pulling || refreshing || !e.touches || e.touches.length !== 1) return;
+      if (window.scrollY > 0) {
+        pulling = false;
+        resetIndicator();
+        return;
+      }
+      const dy = e.touches[0].clientY - startY;
+      if (dy <= 8) {
+        pullDist = 0;
+        resetIndicator();
+        return;
+      }
+      pullDist = Math.min(115, dy * 0.65);
+      indicator.classList.add('visible');
+      indicator.setAttribute('aria-hidden', 'false');
+      indicator.style.transform = `translate(-50%, ${Math.min(14, pullDist - 42)}px)`;
+      if (pullDist >= 70) {
+        indicator.textContent = 'Thả tay để làm mới';
+        indicator.classList.add('ready');
+      } else {
+        indicator.textContent = 'Kéo xuống để làm mới';
+        indicator.classList.remove('ready');
+      }
+    },
+    { passive: true }
+  );
+
+  document.addEventListener('touchend', async () => {
+    if (!pulling || refreshing) return;
+    pulling = false;
+    if (pullDist >= 70) {
+      refreshing = true;
+      indicator.textContent = 'Đang cập nhật...';
+      indicator.classList.add('visible', 'ready');
+      indicator.style.transform = 'translate(-50%, 10px)';
+      try {
+        await checkRealConnectivity();
+        lastLeaderboardFetchAt = 0;
+        refreshCloudLeaderboard();
+        renderMetrics();
+        renderCourses();
+        showToast('Đã cập nhật dữ liệu mới nhất.');
+      } finally {
+        setTimeout(() => {
+          refreshing = false;
+          resetIndicator();
+        }, 420);
+      }
+    } else {
+      resetIndicator();
+    }
+  });
+}
+
+initPullToRefresh();
 ensureOfflinePackagesSeeded();
 renderMetrics();
 renderCourses();

@@ -2664,6 +2664,34 @@ body {
   line-height: 1.6;
 }
 
+.pull-refresh-indicator {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -110%);
+  z-index: 95;
+  background: var(--navy);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 8px 16px;
+  border-radius: 0 0 6px 6px;
+  border: 1px solid #334155;
+  border-top: none;
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.16s ease, opacity 0.16s ease, background-color 0.15s ease;
+}
+
+.pull-refresh-indicator.visible {
+  opacity: 1;
+}
+
+.pull-refresh-indicator.ready {
+  background: var(--orange);
+  border-color: var(--orange-hover);
+}
+
 .site-footer {
   background: #ffffff;
   border: 1px solid var(--border);
