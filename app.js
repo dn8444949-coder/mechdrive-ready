@@ -2564,9 +2564,11 @@ function openCertificatesPage(initialVerifyCode = '') {
     const rawCode = getFixedCertCode(cert, idx);
     const codeVal = escapeHtml(rawCode);
     const qrSvg = window.MechDriveQR ? window.MechDriveQR.createQrSvg(`https://mechdrive-ready.github.io/?verify=${encodeURIComponent(rawCode)}`, 84) : '';
-    const win = window.open('', '_blank', 'width=1024,height=740');
+    const isNativeApp = Boolean(window.Capacitor?.isNativePlatform?.());
+    const win = isNativeApp ? null : window.open('', '_blank', 'width=1024,height=740');
     if (!win) {
-      showToast('Trình duyệt đang chặn cửa sổ in chứng chỉ.');
+      document.getElementById('certDownloadPngBtn')?.click();
+      showToast('Thiết bị không hỗ trợ cửa sổ in PDF — đã tự động tải ảnh chứng chỉ PNG.');
       return;
     }
     win.document.write(`<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${escapeHtml(cert.name)}</title><style>@page{size:A4 landscape;margin:0;}body{margin:0;padding:24px;font-family:sans-serif;background:#fff;color:#18273e;display:flex;justify-content:center;align-items:center;min-height:100vh;box-sizing:border-box;}.frame{position:relative;width:100%;max-width:1040px;aspect-ratio:1.414/1;border:8px solid #18273e;outline:3px solid #c2410c;outline-offset:-18px;padding:42px 54px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;text-align:center;}.holder{font-family:Georgia,serif;font-size:40px;font-weight:700;border-bottom:3px solid #c2410c;display:inline-block;padding:6px 24px;margin:10px auto;}.track{font-size:24px;font-weight:800;color:#c2410c;}.footer{display:flex;justify-content:space-between;align-items:flex-end;border-top:1px solid #cbd5e1;padding-top:14px;font-size:15px;}.seal{width:78px;height:78px;border-radius:50%;border:2px dashed #c2410c;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#c2410c;font-weight:800;font-size:12px;}.wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:800;color:rgba(24,39,62,0.08);transform:rotate(-24deg);pointer-events:none;}</style></head><body><div class="frame">${cert.earned ? '' : '<div class="wm">MẪU XEM THỬ · SAMPLE</div>'}<div><strong style="letter-spacing:2px;">MECHDRIVE READY · HYUTE</strong><div style="font-size:12px;color:#64748b;margin-top:4px;">HỆ THỐNG ĐÀO TẠO &amp; ĐÁNH GIÁ NĂNG LỰC CƠ KHÍ</div></div><div><h1 style="margin:0;font-size:34px;letter-spacing:2px;">CHỨNG NHẬN HOÀN THÀNH</h1><div style="color:#c2410c;font-weight:700;letter-spacing:3px;font-size:13px;margin-top:4px;">CERTIFICATE OF COMPLETION</div></div><div><div>Trân trọng trao tặng học viên</div><div class="holder">${holder}</div><div style="margin-top:8px;">Đã hoàn thành chương trình đào tạo</div><div class="track">${escapeHtml(cert.name)}</div><div style="margin-top:6px;font-size:14px;color:#475569;">Điểm trung bình: ${escapeHtml(cert.score)} · Trạng thái: ${escapeHtml(cert.status)}</div></div><div class="footer"><div style="text-align:left;"><div>Ngày cấp: <strong>${dateVal}</strong></div><div>Mã số: <strong>${codeVal}</strong></div></div><div class="seal"><span>${cert.earned ? 'MDR' : 'SAMPLE'}</span><span>${cert.earned ? 'VERIFIED' : 'PREVIEW'}</span></div><div style="display:flex;align-items:flex-end;gap:12px;"><div style="text-align:right;"><strong>Ban Đào Tạo MechDrive Ready</strong><div style="color:#64748b;font-size:13px;">Khoa Cơ Khí · HYUTE</div></div>${qrSvg}</div></div></div><script>window.onload=function(){window.print();};</script></body></html>`);
@@ -4086,7 +4088,23 @@ function openAuthPage(mode = 'login', method = 'email') {
         overlay.querySelector('#generatedSecurityKeyText').textContent = securityKey;
 
         overlay.querySelector('#copySecurityKeyBtn').addEventListener('click', () => {
-          navigator.clipboard?.writeText(securityKey).catch(() => {});
+          if (navigator.clipboard?.writeText) {
+            navigator.clipboard.writeText(securityKey).catch(() => {});
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = securityKey;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+              document.execCommand('copy');
+            } catch {
+              // ignore
+            }
+            ta.remove();
+          }
           showToast('Đã sao chép Key bảo mật 20 ký tự!');
         });
         overlay.querySelector('#finishRegisterKeyBtn').addEventListener('click', () => {
@@ -5068,23 +5086,37 @@ async function syncPending() {
 
 async function checkRealConnectivity() {
   const proto = window.location.protocol;
-  if (proto === 'file:' || (window.Capacitor?.isNativePlatform?.() && proto !== 'http:' && proto !== 'https:')) {
-    return navigator.onLine !== false;
+  const isNative = Boolean(window.Capacitor?.isNativePlatform?.());
+  if (proto === 'file:') {
+    const ok = navigator.onLine !== false;
+    if (ok !== state.isOnline) {
+      state.isOnline = ok;
+      saveState();
+      renderMetrics();
+    }
+    return ok;
   }
   const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timer = ctrl ? setTimeout(() => ctrl.abort(), 2500) : null;
   let reachable = navigator.onLine !== false;
-  try {
-    const res = await fetch(`./manifest.webmanifest?ping=${Date.now()}`, {
-      method: 'HEAD',
-      cache: 'no-store',
-      signal: ctrl ? ctrl.signal : undefined
-    });
-    reachable = res.ok;
-  } catch {
-    reachable = false;
-  } finally {
-    if (timer) clearTimeout(timer);
+  if (reachable) {
+    try {
+      const cfg = window.MechDriveStorage?.getSupabaseConfig?.();
+      const probeUrl = isNative && cfg?.url ? `${cfg.url}/auth/v1/health` : `./manifest.webmanifest?ping=${Date.now()}`;
+      const res = await fetch(probeUrl, {
+        method: isNative ? 'GET' : 'HEAD',
+        headers: isNative && cfg?.anonKey ? { apikey: cfg.anonKey } : undefined,
+        cache: 'no-store',
+        signal: ctrl ? ctrl.signal : undefined
+      });
+      reachable = isNative ? res.status < 500 : res.ok;
+    } catch {
+      reachable = false;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  } else if (timer) {
+    clearTimeout(timer);
   }
   if (reachable !== state.isOnline) {
     state.isOnline = reachable;
