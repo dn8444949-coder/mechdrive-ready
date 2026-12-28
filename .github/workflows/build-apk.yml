@@ -46,16 +46,19 @@ jobs:
             npx cap add android
           fi
           npx cap sync android
+          python3 -m pip install --quiet pillow
+          python3 scripts/apply-android-branding.py
 
       - name: Build Debug APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/MechDrive-Ready-v32.apk
 
-      - name: Upload MechDriveReady-debug.apk
+      - name: Upload MechDrive-Ready-v32.apk
         uses: actions/upload-artifact@v4
         with:
-          name: MechDriveReady-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: MechDrive-Ready-v32-apk
+          path: android/app/build/outputs/apk/debug/MechDrive-Ready-v32.apk
           retention-days: 14
